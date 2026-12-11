@@ -1,0 +1,75 @@
+import { startTransition } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { NAV_LINKS, HOME_FOR_ROLE } from './navigation';
+import Logo from './Logo';
+
+function initials(name = '') {
+    return name
+        .split(' ')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+}
+
+// Desktop tab: theme colour + 3 px underline when active.
+function tabClass({ isActive }) {
+    return (
+        'relative flex h-16 items-center px-4 text-[15px] font-medium transition ' +
+        (isActive
+            ? 'text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-primary'
+            : 'text-ink-2 hover:text-ink')
+    );
+}
+
+// Top navbar (64 px) for logged-in students and company representatives.
+export default function Navbar() {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const links = NAV_LINKS[user.role];
+
+    function handleLogout() {
+        // Go to the login page and log out in the same update, so the protected
+        // page we're leaving doesn't redirect first.
+        startTransition(() => {
+            navigate('/login');
+            logout();
+        });
+    }
+
+    return (
+        <header className="sticky top-0 z-20 border-b border-line bg-white">
+            <nav className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-8">
+                <Link to={HOME_FOR_ROLE[user.role]} className="flex shrink-0 items-center gap-3">
+                    <Logo />
+                    <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-[13px] font-semibold capitalize text-primary">
+                        {user.role}
+                    </span>
+                </Link>
+
+                {/* Tabs (desktop only; mobile uses the bottom tab bar) */}
+                <div className="ml-4 hidden items-center md:flex">
+                    {links.map((l) => (
+                        <NavLink key={l.to} to={l.to} className={tabClass}>
+                            {l.label}
+                        </NavLink>
+                    ))}
+                </div>
+
+                <div className="ml-auto flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary">
+                        {initials(user.name)}
+                    </span>
+                    <span className="hidden text-sm text-ink-2 lg:inline">
+                        {user.name}
+                        {user.company && ` · ${user.company}`}
+                    </span>
+                    <button onClick={handleLogout} className="text-sm text-ink-2 underline underline-offset-4 hover:text-ink">
+                        Log out
+                    </button>
+                </div>
+            </nav>
+        </header>
+    );
+}
