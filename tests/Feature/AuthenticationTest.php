@@ -281,6 +281,26 @@ class AuthenticationTest extends TestCase
         $this->getJson('/student/dashboard')->assertUnauthorized();
     }
 
+    public function test_session_hydration_returns_only_public_identity_and_does_not_extend_expiration(): void
+    {
+        $this->freezeSecond();
+        $this->getJson('/auth/session')->assertUnauthorized()->assertCookie('XSRF-TOKEN');
+        $user = User::factory()->company()->create(['password' => 'test-password']);
+        $login = $this->postJson('/login', ['email' => $user->email, 'password' => 'test-password'])->assertOk();
+        $this->continueWith($login);
+
+        $this->travel(29)->minutes();
+        $hydrated = $this->getJson('/auth/session')->assertOk()->assertExactJson([
+            'user' => ['id' => $user->id, 'full_name' => $user->full_name, 'role' => 'company'],
+            'expires_in' => 60,
+        ]);
+        $this->assertStringContainsString('no-store', $hydrated->headers->get('Cache-Control'));
+        $this->continueWith($hydrated);
+
+        $this->travel(1)->minutes();
+        $this->getJson('/auth/session')->assertUnauthorized();
+    }
+
     public function test_authentication_post_routes_enforce_csrf_outside_laravels_test_bypass(): void
     {
         $this->app->instance('env', 'local');

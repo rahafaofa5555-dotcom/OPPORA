@@ -19,6 +19,17 @@ use RuntimeException;
 
 class AuthenticationController extends Controller
 {
+    public function session(Request $request): JsonResponse
+    {
+        return response()->json([
+            'user' => $request->user('web')->only(['id', 'full_name', 'role']),
+            'expires_in' => ExpireIdleSession::remainingSeconds(
+                $request->session()->get(ExpireIdleSession::LAST_ACTIVITY),
+                now()->getTimestamp(),
+            ),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function register(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([

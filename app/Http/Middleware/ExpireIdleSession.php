@@ -13,6 +13,11 @@ class ExpireIdleSession
 
     private const IDLE_SECONDS = 30 * 60;
 
+    public static function remainingSeconds(?int $lastActivity, int $now): int
+    {
+        return $lastActivity === null ? 0 : max(0, self::IDLE_SECONDS - ($now - $lastActivity));
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $guard = Auth::guard('web');
@@ -24,7 +29,7 @@ class ExpireIdleSession
         $lastActivity = $session->get(self::LAST_ACTIVITY);
         $now = now()->getTimestamp();
 
-        if (! is_int($lastActivity) || $now - $lastActivity >= self::IDLE_SECONDS) {
+        if (! is_int($lastActivity) || self::remainingSeconds($lastActivity, $now) === 0) {
             $guard->logout();
             $session->invalidate();
             $session->regenerateToken();
@@ -34,7 +39,7 @@ class ExpireIdleSession
 
         $response = $next($request);
 
-        if ($response->getStatusCode() < 400 && $guard->check()) {
+        if (! $request->routeIs('auth.session') && $response->getStatusCode() < 400 && $guard->check()) {
             $session->put(self::LAST_ACTIVITY, $now);
         }
 

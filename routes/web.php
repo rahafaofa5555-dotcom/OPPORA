@@ -11,6 +11,7 @@ Route::middleware('guest:web')->group(function () {
 });
 
 Route::middleware('auth:web')->group(function () {
+    Route::get('/auth/session', [AuthenticationController::class, 'session'])->name('auth.session');
     Route::post('/logout', [AuthenticationController::class, 'logout'])->name('logout');
     Route::view('/student/dashboard', 'app')->middleware('role:student')->name('student.dashboard');
     Route::view('/company/dashboard', 'app')->middleware('role:company')->name('company.dashboard');
