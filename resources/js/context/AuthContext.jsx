@@ -81,7 +81,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user: session?.user ?? null, login, logout }}>
+        <AuthContext.Provider value={{ user: session?.user ?? null, login, logout, refreshSession }}>
             {children}
         </AuthContext.Provider>
     );
