@@ -1,35 +1,87 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { postAuth, readSession } from '../auth/requests';
+import Button from '../components/ui/Button';
 
-/*
- * Shared login state for the whole app.
- * `user` is null for guests, or an object like { name, role: 'student' | 'company' }.
- *
- * TEMPORARY: until the real login API is ready (feature/authentication),
- * the user is kept in localStorage so we can test both roles.
- * Sabreen can replace login() and logout() with real API calls later;
- * the rest of the app only uses `user`, `login` and `logout`.
- */
 const AuthContext = createContext(null);
-const STORAGE_KEY = 'oppora_user';
+
+function displayUser(user) {
+    return { ...user, name: user.full_name };
+}
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(() => {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? JSON.parse(saved) : null;
-    });
+    const [session, setSession] = useState(undefined);
+    const [sessionError, setSessionError] = useState(false);
+    const requestVersion = useRef(0);
 
-    function login(userData) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
-        setUser(userData);
+    const refreshSession = useCallback(async () => {
+        const version = ++requestVersion.current;
+        try {
+            const current = await readSession();
+            if (version !== requestVersion.current) return;
+
+            setSession(current ? {
+                user: displayUser(current.user),
+                checkAt: Date.now() + (current.expires_in + 1) * 1000,
+            } : null);
+            setSessionError(false);
+        } catch {
+            if (version === requestVersion.current) setSessionError(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        void refreshSession();
+        function handleVisibility() {
+            if (!document.hidden) void refreshSession();
+        }
+
+        document.addEventListener('visibilitychange', handleVisibility);
+        return () => {
+            requestVersion.current++;
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
+    }, [refreshSession]);
+
+    useEffect(() => {
+        if (!session?.checkAt) return;
+        const timeout = window.setTimeout(refreshSession, Math.max(0, session.checkAt - Date.now()));
+        return () => window.clearTimeout(timeout);
+    }, [refreshSession, session]);
+
+    async function login(credentials) {
+        const { user, redirect_to } = await postAuth('/login', credentials, 200);
+        setSession({ user: displayUser(user) });
+        void refreshSession();
+        return redirect_to;
     }
 
-    function logout() {
-        localStorage.removeItem(STORAGE_KEY);
-        setUser(null);
+    async function logout() {
+        try {
+            await postAuth('/logout', {}, 204);
+        } catch (error) {
+            if (error.response?.status !== 401) throw error;
+        }
+
+        requestVersion.current++;
+        setSession(null);
+        setSessionError(false);
+    }
+
+    if (sessionError) {
+        return (
+            <main className="mx-auto max-w-md space-y-4 px-4 py-12">
+                <p role="alert">Could not check your session. Please try again.</p>
+                <Button type="button" onClick={refreshSession}>Retry</Button>
+            </main>
+        );
+    }
+
+    if (session === undefined) {
+        return <main role="status" className="px-4 py-12 text-center text-ink-2">Checking your session…</main>;
     }
 
     return (
-        <AuthContext.Provider value={{ user, login, logout }}>
+        <AuthContext.Provider value={{ user: session?.user ?? null, login, logout }}>
             {children}
         </AuthContext.Provider>
     );
