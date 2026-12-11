@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\StudentProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/login', 'app')->name('login');
@@ -15,6 +17,17 @@ Route::middleware('auth:web')->group(function () {
     Route::post('/logout', [AuthenticationController::class, 'logout'])->name('logout');
     Route::view('/student/dashboard', 'app')->middleware('role:student')->name('student.dashboard');
     Route::view('/company/dashboard', 'app')->middleware('role:company')->name('company.dashboard');
+});
+
+// Profiles (FR-03, FR-04). JSON endpoints used by the React pages.
+Route::middleware(['auth:web', 'role:student'])->prefix('api/student')->group(function () {
+    Route::get('/profile', [StudentProfileController::class, 'show'])->name('student.profile.show');
+    Route::put('/profile', [StudentProfileController::class, 'update'])->name('student.profile.update');
+});
+
+Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(function () {
+    Route::get('/profile', [CompanyProfileController::class, 'show'])->name('company.profile.show');
+    Route::put('/profile', [CompanyProfileController::class, 'update'])->name('company.profile.update');
 });
 
 // The React app handles every page. API routes (routes/api.php) are not affected.

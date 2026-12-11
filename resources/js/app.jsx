@@ -13,6 +13,8 @@ import ComingSoon from './components/ComingSoon';
 import { HOME_FOR_ROLE } from './components/navigation';
 
 import NotFound from './pages/NotFound';
+import StudentProfile from './pages/profiles/StudentProfile';
+import CompanyProfile from './pages/profiles/CompanyProfile';
 
 // "/" sends each user to the right place.
 function Home() {
@@ -38,7 +40,7 @@ function App() {
                     <Route path="/opportunities" element={<ComingSoon title="Find opportunities" subtitle="Only open opportunities with a future deadline are shown." owner="Rahaf" />} />
                     <Route path="/opportunities/:id" element={<ComingSoon title="Opportunity details" owner="Rahaf" />} />
                     <Route path="/student/applications" element={<ComingSoon title="My Applications" owner="Sabreen" />} />
-                    <Route path="/student/profile" element={<ComingSoon title="My Profile" subtitle="Companies see this profile and your CV when you apply." owner="Rahaf" />} />
+                    <Route path="/student/profile" element={<StudentProfile />} />
                 </Route>
 
                 {/* Company side (burgundy) */}
@@ -47,7 +49,7 @@ function App() {
                     <Route path="/company/opportunities/new" element={<ComingSoon title="Post opportunity" owner="Rahaf" />} />
                     <Route path="/company/opportunities/:id/edit" element={<ComingSoon title="Edit opportunity" owner="Rahaf" />} />
                     <Route path="/company/applications" element={<ComingSoon title="Applications" owner="Sabreen" />} />
-                    <Route path="/company/profile" element={<ComingSoon title="Company Profile" subtitle="Students see this information on each of your opportunities." owner="Rahaf" />} />
+                    <Route path="/company/profile" element={<CompanyProfile />} />
                 </Route>
             </Route>
 
