@@ -1,4 +1,4 @@
-import { startTransition } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { NAV_LINKS, HOME_FOR_ROLE } from './navigation';
@@ -28,14 +28,24 @@ export default function Navbar() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const links = NAV_LINKS[user.role];
+    const logoutLock = useRef(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
 
-    function handleLogout() {
-        // Go to the login page and log out in the same update, so the protected
-        // page we're leaving doesn't redirect first.
-        startTransition(() => {
-            navigate('/login');
-            logout();
-        });
+    async function handleLogout() {
+        if (logoutLock.current) return;
+        logoutLock.current = true;
+        setLoggingOut(true);
+        setLogoutError('');
+        try {
+            await logout();
+            navigate('/login', { replace: true });
+        } catch {
+            setLogoutError('Could not log out. Please try again.');
+        } finally {
+            logoutLock.current = false;
+            setLoggingOut(false);
+        }
     }
 
     return (
@@ -65,11 +75,12 @@ export default function Navbar() {
                         {user.name}
                         {user.company && ` · ${user.company}`}
                     </span>
-                    <button onClick={handleLogout} className="text-sm text-ink-2 underline underline-offset-4 hover:text-ink">
-                        Log out
+                    <button type="button" onClick={handleLogout} disabled={loggingOut} className="text-sm text-ink-2 underline underline-offset-4 hover:text-ink disabled:opacity-60">
+                        {loggingOut ? 'Logging out…' : 'Log out'}
                     </button>
                 </div>
             </nav>
+            {logoutError && <p role="alert" className="mx-auto max-w-[1280px] px-4 pb-2 text-right text-sm text-red-700 sm:px-8">{logoutError}</p>}
         </header>
     );
 }

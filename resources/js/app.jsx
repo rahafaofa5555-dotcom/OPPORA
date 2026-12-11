@@ -12,7 +12,6 @@ import GuestRoute from './components/GuestRoute';
 import ComingSoon from './components/ComingSoon';
 import { HOME_FOR_ROLE } from './components/navigation';
 
-import AuthPlaceholder from './pages/AuthPlaceholder';
 import NotFound from './pages/NotFound';
 
 // "/" sends each user to the right place.
@@ -28,10 +27,8 @@ function App() {
 
             {/* Login / Register (Sabreen: feature/authentication) */}
             <Route element={<GuestRoute />}>
-                <Route element={<AuthLayout />}>
-                    <Route path="/login" element={<AuthPlaceholder />} />
-                    <Route path="/register" element={<AuthPlaceholder />} />
-                </Route>
+                <Route path="/login" element={<AuthLayout />} />
+                <Route path="/register" element={<AuthLayout />} />
             </Route>
 
             <Route element={<MainLayout />}>

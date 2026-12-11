@@ -1,10 +1,13 @@
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import BottomTabBar from '../components/BottomTabBar';
-import DevRoleSwitcher from '../components/DevRoleSwitcher';
+import { useAuth } from '../context/AuthContext';
 
 // Frame for logged-in pages: navbar on top, content (1280 px wide, 32 px padding), bottom tabs on mobile.
 export default function MainLayout() {
+    const { user } = useAuth();
+    if (!user) return <Navigate to="/login" replace />;
+
     return (
         <div className="min-h-screen">
             <Navbar />
@@ -12,7 +15,6 @@ export default function MainLayout() {
                 <Outlet />
             </main>
             <BottomTabBar />
-            {import.meta.env.DEV && <DevRoleSwitcher />}
         </div>
     );
 }
