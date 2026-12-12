@@ -2,25 +2,51 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SearchOpportunitiesRequest;
 use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /*
- * Opportunities as students see them (FR-06).
+ * Opportunities as students see them (FR-06 · Search & Filter Opportunities).
  * Only open opportunities whose deadline has not passed are shown.
- * Keyword search and type/field filters come with feature/search-filtering.
  */
 class OpportunityController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public const PER_PAGE = 20;
+
+    public function index(SearchOpportunitiesRequest $request): AnonymousResourceCollection
     {
-        $opportunities = self::visible()
-            ->with('company')
+        $filters = $request->validated();
+
+        $query = self::visible()->with('company');
+
+        // Keyword: matches the title, field, description, requirements or company name.
+        if (filled($filters['q'] ?? null)) {
+            $like = '%'.self::escapeLike($filters['q']).'%';
+            $query->where(function (Builder $q) use ($like) {
+                foreach (['title', 'field', 'description', 'requirements'] as $column) {
+                    $q->orWhereRaw("$column LIKE ? ESCAPE '!'", [$like]);
+                }
+                $q->orWhereHas('company', fn (Builder $c) => $c->whereRaw("name LIKE ? ESCAPE '!'", [$like]));
+            });
+        }
+
+        if (! empty($filters['type'])) {
+            $query->whereIn('type', $filters['type']);
+        }
+
+        if (filled($filters['field'] ?? null)) {
+            $query->where('field', $filters['field']);
+        }
+
+        $opportunities = $query
             ->orderBy('deadline')
             ->orderByDesc('posted_at')
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         return OpportunityResource::collection($opportunities);
     }
@@ -38,6 +64,12 @@ class OpportunityController extends Controller
     {
         return Opportunity::query()
             ->where('status', 'open')
-            ->whereDate('deadline', '>=', today());
+            ->where('deadline', '>=', today()->toDateString()); // dates are stored as YYYY-MM-DD
+    }
+
+    /** So "100%" or "a_b" are searched as typed, not as wildcards. */
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 }
