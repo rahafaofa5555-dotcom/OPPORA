@@ -67,5 +67,5 @@ export default function useProfile(url, toForm) {
 
     const dirty = saved && form && JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
-    return { saved, form, update, reset, save, saving, err, notice, loadError, dirty };
+    return { saved, setSaved, form, update, reset, save, saving, err, notice, loadError, dirty };
 }

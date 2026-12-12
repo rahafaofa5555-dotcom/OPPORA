@@ -6,6 +6,7 @@ import TagInput from '../../components/ui/TagInput';
 import Alert from '../../components/ui/Alert';
 import { useAuth } from '../../context/AuthContext';
 import useProfile from './useProfile';
+import CvCard from './CvCard';
 
 const MAJORS = [
     'Software Engineering',
@@ -25,14 +26,10 @@ const toForm = (p) => ({
     interests: p.interests ?? [],
 });
 
-function formatDate(iso) {
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
 // FR-03 · Manage Student Profile (doc ref UI-03)
 export default function StudentProfile() {
     const { refreshSession } = useAuth();
-    const { saved, form, update, reset, save, saving, err, notice, loadError, dirty } = useProfile('/api/student/profile', toForm);
+    const { saved, setSaved, form, update, reset, save, saving, err, notice, loadError, dirty } = useProfile('/api/student/profile', toForm);
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -122,25 +119,7 @@ export default function StudentProfile() {
                         </form>
                     </Card>
 
-                    <Card title="CV">
-                        {saved.cv ? (
-                            <div className="flex items-center gap-4 rounded-xl border border-line bg-subtle p-4">
-                                <span className="flex h-12 w-10 items-end justify-center rounded border border-line bg-white pb-1 text-[10px] font-bold text-red-700">PDF</span>
-                                <div className="min-w-0">
-                                    <p className="truncate font-semibold text-ink">{saved.cv.file_name}</p>
-                                    <p className="text-[13px] text-ink-2">
-                                        {saved.cv.file_size_kb} KB · uploaded {formatDate(saved.cv.uploaded_at)}
-                                    </p>
-                                </div>
-                            </div>
-                        ) : (
-                            <p className="rounded-xl border border-dashed border-line-strong p-6 text-center text-ink-2">
-                                No CV uploaded yet.
-                            </p>
-                        )}
-                        {/* Upload, view and replace: feature/cv-management */}
-                        <p className="mt-3 text-[13px] text-muted">Uploading and replacing your CV is coming soon.</p>
-                    </Card>
+                    <CvCard cv={saved.cv} onChange={(cv) => setSaved((p) => ({ ...p, cv }))} />
                 </div>
             )}
         </>
