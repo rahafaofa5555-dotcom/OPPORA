@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\CvController;
 use App\Http\Controllers\StudentProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,11 +24,18 @@ Route::middleware('auth:web')->group(function () {
 Route::middleware(['auth:web', 'role:student'])->prefix('api/student')->group(function () {
     Route::get('/profile', [StudentProfileController::class, 'show'])->name('student.profile.show');
     Route::put('/profile', [StudentProfileController::class, 'update'])->name('student.profile.update');
+
+    // CV management (FR-03, NFR-02): upload or replace, and open your own CV.
+    Route::post('/cv', [CvController::class, 'store'])->name('student.cv.store');
+    Route::get('/cv', [CvController::class, 'show'])->name('student.cv.show');
 });
 
 Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(function () {
     Route::get('/profile', [CompanyProfileController::class, 'show'])->name('company.profile.show');
     Route::put('/profile', [CompanyProfileController::class, 'update'])->name('company.profile.update');
+
+    // A company can open the CV only of students who applied to its own opportunities.
+    Route::get('/applications/{application}/cv', [CvController::class, 'showForApplication'])->name('company.applications.cv');
 });
 
 // The React app handles every page. API routes (routes/api.php) are not affected.
