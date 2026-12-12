@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\CompanyOpportunityController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CvController;
+use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\StudentProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,11 +32,24 @@ Route::middleware(['auth:web', 'role:student'])->prefix('api/student')->group(fu
     Route::get('/cv', [CvController::class, 'show'])->name('student.cv.show');
 });
 
+// Opportunities for students (FR-06): open ones with a future deadline.
+Route::middleware(['auth:web', 'role:student'])->prefix('api')->group(function () {
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->whereNumber('id')->name('opportunities.show');
+});
+
 Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(function () {
     Route::get('/profile', [CompanyProfileController::class, 'show'])->name('company.profile.show');
     Route::put('/profile', [CompanyProfileController::class, 'update'])->name('company.profile.update');
 
     // A company can open the CV only of students who applied to its own opportunities.
+    // Manage opportunities (FR-05): publish, edit and close.
+    Route::get('/opportunities', [CompanyOpportunityController::class, 'index'])->name('company.opportunities.index');
+    Route::post('/opportunities', [CompanyOpportunityController::class, 'store'])->name('company.opportunities.store');
+    Route::get('/opportunities/{opportunity}', [CompanyOpportunityController::class, 'show'])->name('company.opportunities.show');
+    Route::put('/opportunities/{opportunity}', [CompanyOpportunityController::class, 'update'])->name('company.opportunities.update');
+    Route::patch('/opportunities/{opportunity}/close', [CompanyOpportunityController::class, 'close'])->name('company.opportunities.close');
+
     Route::get('/applications/{application}/cv', [CvController::class, 'showForApplication'])->name('company.applications.cv');
 });
 
