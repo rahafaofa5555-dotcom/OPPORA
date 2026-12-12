@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Controllers\CvController;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,12 +18,7 @@ class StudentProfileResource extends JsonResource
             'major' => $this->major,
             'skills' => $this->skills->pluck('name')->sortBy(fn ($n) => mb_strtolower($n))->values(),
             'interests' => $this->interests->pluck('name')->sortBy(fn ($n) => mb_strtolower($n))->values(),
-            // Read-only here; uploading and replacing is feature/cv-management.
-            'cv' => $this->cv ? [
-                'file_name' => $this->cv->file_name,
-                'file_size_kb' => $this->cv->file_size_kb,
-                'uploaded_at' => $this->cv->uploaded_at?->toIso8601String(),
-            ] : null,
+            'cv' => $this->cv ? CvController::summary($this->cv) : null, // never the file path
         ];
     }
 }
