@@ -15,6 +15,10 @@ import { HOME_FOR_ROLE } from './components/navigation';
 import NotFound from './pages/NotFound';
 import StudentProfile from './pages/profiles/StudentProfile';
 import CompanyProfile from './pages/profiles/CompanyProfile';
+import CompanyDashboard from './pages/opportunities/CompanyDashboard';
+import OpportunityForm from './pages/opportunities/OpportunityForm';
+import FindOpportunities from './pages/opportunities/FindOpportunities';
+import OpportunityDetails from './pages/opportunities/OpportunityDetails';
 
 // "/" sends each user to the right place.
 function Home() {
@@ -37,17 +41,17 @@ function App() {
                 {/* Student side (blue) */}
                 <Route element={<ProtectedRoute role="student" />}>
                     <Route path="/student/dashboard" element={<ComingSoon title="Welcome back" subtitle="Here is where your applications stand." owner="Sabreen" />} />
-                    <Route path="/opportunities" element={<ComingSoon title="Find opportunities" subtitle="Only open opportunities with a future deadline are shown." owner="Rahaf" />} />
-                    <Route path="/opportunities/:id" element={<ComingSoon title="Opportunity details" owner="Rahaf" />} />
+                    <Route path="/opportunities" element={<FindOpportunities />} />
+                    <Route path="/opportunities/:id" element={<OpportunityDetails />} />
                     <Route path="/student/applications" element={<ComingSoon title="My Applications" owner="Sabreen" />} />
                     <Route path="/student/profile" element={<StudentProfile />} />
                 </Route>
 
                 {/* Company side (burgundy) */}
                 <Route element={<ProtectedRoute role="company" />}>
-                    <Route path="/company/dashboard" element={<ComingSoon title="Opportunities" subtitle="Opportunities published by your company." owner="Rahaf" />} />
-                    <Route path="/company/opportunities/new" element={<ComingSoon title="Post opportunity" owner="Rahaf" />} />
-                    <Route path="/company/opportunities/:id/edit" element={<ComingSoon title="Edit opportunity" owner="Rahaf" />} />
+                    <Route path="/company/dashboard" element={<CompanyDashboard />} />
+                    <Route path="/company/opportunities/new" element={<OpportunityForm />} />
+                    <Route path="/company/opportunities/:id/edit" element={<OpportunityForm />} />
                     <Route path="/company/applications" element={<ComingSoon title="Applications" owner="Sabreen" />} />
                     <Route path="/company/profile" element={<CompanyProfile />} />
                 </Route>
