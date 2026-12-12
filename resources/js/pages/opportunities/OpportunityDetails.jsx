@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Alert from '../../components/ui/Alert';
@@ -10,6 +10,7 @@ import { typeLabel, formatDate, lines } from './options';
 // FR-06 · Opportunity Details (doc ref S-04). The Apply button is wired up in feature/applications.
 export default function OpportunityDetails() {
     const { id } = useParams();
+    const { state } = useLocation(); // the search the student came from, if any
     const [opportunity, setOpportunity] = useState(null);
     const [profile, setProfile] = useState(null);
     const [error, setError] = useState('');
@@ -27,7 +28,7 @@ export default function OpportunityDetails() {
 
     return (
         <>
-            <Link to="/opportunities" className="mb-4 inline-block text-sm font-semibold text-primary hover:underline">
+            <Link to={'/opportunities' + (state?.search ?? '')} className="mb-4 inline-block text-sm font-semibold text-primary hover:underline">
                 ← Back to results
             </Link>
 
