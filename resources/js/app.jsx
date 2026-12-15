@@ -19,6 +19,8 @@ import CompanyDashboard from './pages/opportunities/CompanyDashboard';
 import OpportunityForm from './pages/opportunities/OpportunityForm';
 import FindOpportunities from './pages/opportunities/FindOpportunities';
 import OpportunityDetails from './pages/opportunities/OpportunityDetails';
+import MyApplications from './pages/applications/MyApplications';
+import CompanyApplications from './pages/applications/CompanyApplications';
 
 // "/" sends each user to the right place.
 function Home() {
@@ -43,7 +45,7 @@ function App() {
                     <Route path="/student/dashboard" element={<ComingSoon title="Welcome back" subtitle="Here is where your applications stand." owner="Sabreen" />} />
                     <Route path="/opportunities" element={<FindOpportunities />} />
                     <Route path="/opportunities/:id" element={<OpportunityDetails />} />
-                    <Route path="/student/applications" element={<ComingSoon title="My Applications" owner="Sabreen" />} />
+                    <Route path="/student/applications" element={<MyApplications />} />
                     <Route path="/student/profile" element={<StudentProfile />} />
                 </Route>
 
@@ -52,7 +54,7 @@ function App() {
                     <Route path="/company/dashboard" element={<CompanyDashboard />} />
                     <Route path="/company/opportunities/new" element={<OpportunityForm />} />
                     <Route path="/company/opportunities/:id/edit" element={<OpportunityForm />} />
-                    <Route path="/company/applications" element={<ComingSoon title="Applications" owner="Sabreen" />} />
+                    <Route path="/company/applications" element={<CompanyApplications />} />
                     <Route path="/company/profile" element={<CompanyProfile />} />
                 </Route>
             </Route>
