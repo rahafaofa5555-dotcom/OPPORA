@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import Alert from '../../components/ui/Alert';
@@ -94,6 +94,11 @@ export default function ApplicantDetails({ id, saving, setSaving, setUpdates }) 
 
 function CvDownload({ url }) {
     const { refreshSession } = useAuth();
+    const active = useRef(false);
+    useLayoutEffect(() => {
+        active.current = true;
+        return () => { active.current = false; };
+    }, []);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
@@ -103,6 +108,7 @@ function CvDownload({ url }) {
         setBusy(true);
         try {
             const pdf = await api('get', url, undefined, 'blob');
+            if (!active.current) return;
             if (pdf.type !== 'application/pdf') throw new Error('Invalid PDF response');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(pdf);
@@ -110,7 +116,7 @@ function CvDownload({ url }) {
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 60000);
         } catch (e) {
-            setError(e.response?.status === 404 ? 'The applicant’s CV is unavailable.' : applicationError(e, refreshSession));
+            if (active.current) setError(e.response?.status === 404 ? 'The applicant’s CV is unavailable.' : applicationError(e, refreshSession));
         } finally {
             setBusy(false);
         }
