@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\CompanyOpportunityController;
 use App\Http\Controllers\CompanyProfileController;
@@ -30,6 +31,8 @@ Route::middleware(['auth:web', 'role:student'])->prefix('api/student')->group(fu
     // CV management (FR-03, NFR-02): upload or replace, and open your own CV.
     Route::post('/cv', [CvController::class, 'store'])->name('student.cv.store');
     Route::get('/cv', [CvController::class, 'show'])->name('student.cv.show');
+
+    Route::post('/applications', [ApplicationController::class, 'store'])->name('student.applications.store');
 });
 
 // Opportunities for students (FR-06): open ones with a future deadline.
