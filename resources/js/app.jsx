@@ -9,7 +9,7 @@ import MainLayout from './layouts/MainLayout';
 import AuthLayout from './layouts/AuthLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
-import ComingSoon from './components/ComingSoon';
+import StudentDashboard from './pages/applications/StudentDashboard';
 import { HOME_FOR_ROLE } from './components/navigation';
 
 import NotFound from './pages/NotFound';
@@ -42,7 +42,7 @@ function App() {
             <Route element={<MainLayout />}>
                 {/* Student side (blue) */}
                 <Route element={<ProtectedRoute role="student" />}>
-                    <Route path="/student/dashboard" element={<ComingSoon title="Welcome back" subtitle="Here is where your applications stand." owner="Sabreen" />} />
+                    <Route path="/student/dashboard" element={<StudentDashboard />} />
                     <Route path="/opportunities" element={<FindOpportunities />} />
                     <Route path="/opportunities/:id" element={<OpportunityDetails />} />
                     <Route path="/student/applications" element={<MyApplications />} />
