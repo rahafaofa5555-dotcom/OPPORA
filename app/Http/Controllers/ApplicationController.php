@@ -4,14 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SubmitApplicationRequest;
 use App\Http\Resources\ApplicationResource;
+use App\Http\Resources\StudentApplicationResource;
 use App\Models\Application;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ApplicationController extends Controller
 {
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $student = $request->user('web')->student()->firstOrFail();
+
+        return StudentApplicationResource::collection(
+            $student->applications()->with('opportunity.company')->latest('submitted_at')->orderByDesc('id')->get()
+        );
+    }
+
     public function store(SubmitApplicationRequest $request): JsonResponse
     {
         $data = $request->validated();
