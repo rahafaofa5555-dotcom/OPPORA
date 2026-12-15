@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
     const [session, setSession] = useState(undefined);
     const [sessionError, setSessionError] = useState(false);
     const requestVersion = useRef(0);
+    const sessionChannel = useRef(null);
 
     const refreshSession = useCallback(async () => {
         const version = ++requestVersion.current;
@@ -36,8 +37,19 @@ export function AuthProvider({ children }) {
         }
 
         document.addEventListener('visibilitychange', handleVisibility);
+        // Only signal a change. Laravel remains the source of the signed-in identity.
+        const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('oppora-session') : null;
+        sessionChannel.current = channel;
+        if (channel) {
+            channel.onmessage = () => {
+                setSession((current) => current && { ...current, checking: true });
+                void refreshSession();
+            };
+        }
         return () => {
             requestVersion.current++;
+            channel?.close();
+            sessionChannel.current = null;
             document.removeEventListener('visibilitychange', handleVisibility);
         };
     }, [refreshSession]);
@@ -51,6 +63,7 @@ export function AuthProvider({ children }) {
     async function login(credentials) {
         const { user, redirect_to } = await postAuth('/login', credentials, 200);
         setSession({ user: displayUser(user) });
+        sessionChannel.current?.postMessage('changed');
         void refreshSession();
         return redirect_to;
     }
@@ -65,6 +78,7 @@ export function AuthProvider({ children }) {
         requestVersion.current++;
         setSession(null);
         setSessionError(false);
+        sessionChannel.current?.postMessage('changed');
     }
 
     if (sessionError) {
@@ -81,7 +95,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user: session?.user ?? null, login, logout, refreshSession }}>
+        <AuthContext.Provider value={{ user: session?.user ?? null, checking: session?.checking, login, logout, refreshSession }}>
             {children}
         </AuthContext.Provider>
     );

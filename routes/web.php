@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\CompanyApplicationController;
 use App\Http\Controllers\CompanyOpportunityController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CvController;
@@ -30,6 +32,9 @@ Route::middleware(['auth:web', 'role:student'])->prefix('api/student')->group(fu
     // CV management (FR-03, NFR-02): upload or replace, and open your own CV.
     Route::post('/cv', [CvController::class, 'store'])->name('student.cv.store');
     Route::get('/cv', [CvController::class, 'show'])->name('student.cv.show');
+
+    Route::get('/applications', [ApplicationController::class, 'index'])->name('student.applications.index');
+    Route::post('/applications', [ApplicationController::class, 'store'])->name('student.applications.store');
 });
 
 // Opportunities for students (FR-06): open ones with a future deadline.
@@ -42,7 +47,6 @@ Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(fu
     Route::get('/profile', [CompanyProfileController::class, 'show'])->name('company.profile.show');
     Route::put('/profile', [CompanyProfileController::class, 'update'])->name('company.profile.update');
 
-    // A company can open the CV only of students who applied to its own opportunities.
     // Manage opportunities (FR-05): publish, edit and close.
     Route::get('/opportunities', [CompanyOpportunityController::class, 'index'])->name('company.opportunities.index');
     Route::post('/opportunities', [CompanyOpportunityController::class, 'store'])->name('company.opportunities.store');
@@ -50,6 +54,10 @@ Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(fu
     Route::put('/opportunities/{opportunity}', [CompanyOpportunityController::class, 'update'])->name('company.opportunities.update');
     Route::patch('/opportunities/{opportunity}/close', [CompanyOpportunityController::class, 'close'])->name('company.opportunities.close');
 
+    // Review and update applications for the signed-in company's opportunities.
+    Route::get('/opportunities/{opportunity}/applications', [CompanyApplicationController::class, 'index'])->name('company.applications.index');
+    Route::get('/applications/{application}', [CompanyApplicationController::class, 'show'])->name('company.applications.show');
+    Route::patch('/applications/{application}/status', [CompanyApplicationController::class, 'updateStatus'])->name('company.applications.status');
     Route::get('/applications/{application}/cv', [CvController::class, 'showForApplication'])->name('company.applications.cv');
 });
 

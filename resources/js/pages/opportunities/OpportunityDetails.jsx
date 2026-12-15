@@ -1,30 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Alert from '../../components/ui/Alert';
 import Tag from '../../components/ui/Tag';
-import { api, readError } from '../../api/client';
+import { api } from '../../api/client';
 import { typeLabel, formatDate, lines } from './options';
+import { useAuth } from '../../context/AuthContext';
+import StatusBadge from '../../components/ui/StatusBadge';
+import { applicationError, useApplicationData } from '../applications/applications';
 
-// FR-06 · Opportunity Details (doc ref S-04). The Apply button is wired up in feature/applications.
 export default function OpportunityDetails() {
     const { id } = useParams();
-    const { state } = useLocation(); // the search the student came from, if any
-    const [opportunity, setOpportunity] = useState(null);
-    const [profile, setProfile] = useState(null);
-    const [error, setError] = useState('');
+    return <Details key={id} id={id} />;
+}
 
-    useEffect(() => {
-        setOpportunity(null);
-        setError('');
-        api('get', `/api/opportunities/${id}`)
-            .then(({ data }) => setOpportunity(data))
-            .catch((e) => setError(e.response?.status === 404 ? 'This opportunity is closed or no longer available.' : readError(e).message));
-        api('get', '/api/student/profile')
-            .then(({ data }) => setProfile(data))
-            .catch(() => {});
-    }, [id]);
+function Details({ id }) {
+    const { state } = useLocation();
+    const { refreshSession } = useAuth();
+    const offer = useApplicationData('/api/opportunities/' + id);
+    const opportunity = offer.data;
+    const { data: profile, error: profileError, reload } = useApplicationData('/api/student/profile');
+    const tracking = useApplicationData('/api/student/applications');
+    const [submitted, setSubmitted] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [failure, setFailure] = useState(null);
+    const application = submitted || tracking.data?.find((item) => item.opportunity_id === opportunity?.id);
+
+    async function apply() {
+        if (saving || application || !profile?.cv || !tracking.data) return;
+        setFailure(null);
+        setSaving(true);
+        try {
+            const { data } = await api('post', '/api/student/applications', { opportunity_id: opportunity.id });
+            setSubmitted(data);
+        } catch (error) {
+            const errors = error.response?.data?.errors;
+            setFailure({ message: applicationError(error, refreshSession), cv: Boolean(errors?.cv) });
+            if (errors?.opportunity_id) {
+                tracking.reload();
+                offer.reload();
+            }
+        } finally {
+            setSaving(false);
+        }
+    }
 
     return (
         <>
@@ -32,8 +52,10 @@ export default function OpportunityDetails() {
                 ← Back to results
             </Link>
 
-            {error && <Alert type="error">{error}</Alert>}
-            {!opportunity && !error && <p className="text-ink-2" role="status">Loading opportunity…</p>}
+            {offer.error && <Alert type="error">{offer.error === 'This item is no longer available.' ? 'This opportunity is closed or no longer available.' : offer.error}<Button variant="secondary" size="sm" onClick={offer.reload}>Retry</Button></Alert>}
+            {application && <Alert><span>Application submitted · <StatusBadge status={application.status} /> <Link className="underline" to="/student/applications">My Applications</Link></span></Alert>}
+            {failure && <Alert type="error"><span>{failure.message} {failure.cv && <Link className="underline" to="/student/profile">Replace CV on My Profile</Link>}</span></Alert>}
+            {!opportunity && !offer.error && <p className="text-ink-2" role="status">Loading opportunity…</p>}
 
             {opportunity && (
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -66,9 +88,9 @@ export default function OpportunityDetails() {
                     </article>
 
                     <Card title="Apply with your profile">
-                        {profile ? (
+                        {profileError ? <Alert type="error">{profileError}<Button size="sm" onClick={reload}>Retry</Button></Alert> : profile ? (
                             <>
-                                <dl className="grid gap-3 text-sm">
+                                <dl className="hidden md:grid gap-3 text-sm">
                                     <Row label="Name" value={profile.full_name} />
                                     <Row label="University" value={profile.university || '—'} />
                                     <Row label="Major" value={profile.major || '—'} />
@@ -94,10 +116,11 @@ export default function OpportunityDetails() {
                         ) : (
                             <p className="text-sm text-ink-2">Loading your profile…</p>
                         )}
-                        <Button className="mt-4 w-full" disabled>
-                            Apply
+                        {tracking.error && <Alert type="error">{tracking.error}<Button size="sm" onClick={tracking.reload}>Retry</Button></Alert>}
+                        <Button className="mt-4 w-full" onClick={apply}
+                            disabled={saving || !!application || !profile?.cv || !tracking.data || failure?.cv}>
+                            {saving ? 'Submitting…' : application ? 'Applied ✓' : !tracking.data && !tracking.error ? 'Checking applications…' : 'Apply'}
                         </Button>
-                        <p className="mt-3 text-[13px] text-muted">Applying will be available soon.</p>
                     </Card>
                 </div>
             )}

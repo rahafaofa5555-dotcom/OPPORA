@@ -7,13 +7,14 @@ import axios from 'axios';
  */
 const client = axios.create({ headers: { Accept: 'application/json' } });
 
-export async function api(method, url, data) {
+export async function api(method, url, data, responseType) {
+    const request = { method, url, data, responseType };
     try {
-        return (await client.request({ method, url, data })).data;
+        return (await client.request(request)).data;
     } catch (error) {
         if (error.response?.status !== 419) throw error;
         await client.get('/auth/session').catch(() => {});
-        return (await client.request({ method, url, data })).data;
+        return (await client.request(request)).data;
     }
 }
 
