@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Cv;
 use App\Models\Student;
 use App\Support\BackupManager;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -175,6 +176,54 @@ class BackupCommandTest extends TestCase
                 ->assertFailed();
 
             $this->assertSame(2, Cv::count());
+        } finally {
+            DB::disconnect('sqlite');
+            File::delete($database);
+        }
+    }
+
+    public function test_max_age_skips_a_backup_while_the_newest_set_is_recent(): void
+    {
+        $this->studentWithCv('cvs/file.pdf', 'content');
+        $this->artisan('oppora:backup')->assertSuccessful();
+
+        $this->travel(10)->hours();
+        $this->artisan('oppora:backup', ['--max-age' => 20])
+            ->expectsOutputToContain('Skipped')
+            ->assertSuccessful();
+        $this->assertCount(1, BackupManager::fromConfig()->sets());
+
+        $this->travel(11)->hours();
+        $this->artisan('oppora:backup', ['--max-age' => 20])->assertSuccessful();
+        $this->assertCount(2, BackupManager::fromConfig()->sets());
+    }
+
+    public function test_the_hourly_schedule_runs_the_backup_with_max_age(): void
+    {
+        $this->artisan('schedule:list')
+            ->expectsOutputToContain('oppora:backup --max-age=20')
+            ->assertSuccessful();
+
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => str_contains((string) $event->command, 'oppora:backup --max-age=20'));
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
+    }
+
+    public function test_a_fresh_database_without_tables_is_skipped_cleanly(): void
+    {
+        $database = storage_path('framework/testing/fresh-'.uniqid().'.sqlite');
+        touch($database);
+        config(['database.connections.sqlite.database' => $database]);
+        DB::purge('sqlite');
+
+        try {
+            $this->artisan('oppora:backup', ['--max-age' => 20, '--no-maintenance' => true])
+                ->expectsOutputToContain('no tables yet')
+                ->assertSuccessful();
+
+            $this->assertSame([], BackupManager::fromConfig()->sets());
+            $this->assertSame([], glob($this->backupRoot.'/*') ?: []);
         } finally {
             DB::disconnect('sqlite');
             File::delete($database);

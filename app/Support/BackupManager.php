@@ -53,6 +53,20 @@ class BackupManager
         return array_values($sets);
     }
 
+    /** Hours since the newest complete set was created, or null if there is none. */
+    public function newestAgeInHours(): ?float
+    {
+        $sets = $this->sets();
+        if ($sets === []) {
+            return null;
+        }
+
+        $manifest = json_decode((string) @file_get_contents(end($sets).'/manifest.json'), true);
+        $created = is_array($manifest) ? ($manifest['created_at'] ?? null) : null;
+
+        return $created === null ? null : abs(now()->diffInSeconds($created)) / 3600;
+    }
+
     public function find(string $name): string
     {
         $sets = $this->sets();

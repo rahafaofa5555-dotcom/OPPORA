@@ -5,19 +5,34 @@ namespace App\Console\Commands;
 use App\Support\BackupManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class BackupData extends Command
 {
     protected $signature = 'oppora:backup
         {--keep= : Number of backup sets to keep (default from OPPORA_BACKUP_KEEP)}
-        {--no-maintenance : Do not pause the site while copying}';
+        {--no-maintenance : Do not pause the site while copying}
+        {--max-age= : Skip if the newest backup set is younger than this many hours}';
 
     protected $description = 'Create a consistent backup set: SQLite snapshot, CV files and a verified manifest';
 
     public function handle(): int
     {
         $manager = BackupManager::fromConfig();
+
+        if (! Schema::hasTable('users')) {
+            $this->info('Skipped: the database has no tables yet (fresh install; migrations have not run).');
+
+            return self::SUCCESS;
+        }
+
+        if ($this->option('max-age') !== null && ($age = $manager->newestAgeInHours()) !== null && $age < (float) $this->option('max-age')) {
+            $this->info(sprintf('Skipped: the newest backup set is %.1f hours old (limit %s hours).', $age, $this->option('max-age')));
+
+            return self::SUCCESS;
+        }
+
         $pause = ! $this->option('no-maintenance') && ! app()->isDownForMaintenance();
         $started = microtime(true);
 
