@@ -34,14 +34,24 @@ OPPORA runs unchanged in production: one Laravel application serving the React b
 | `CACHE_STORE` / `QUEUE_CONNECTION` | `database` / `database` |
 | `FILESYSTEM_DISK` / `PRIVATE_STORAGE_ROOT` | `local` / `/data/private` |
 | `OPPORA_BACKUP_PATH` / `OPPORA_BACKUP_KEEP` / `OPPORA_BACKUP_MIN_KEEP` / `OPPORA_BACKUP_MAX_MB` | `/data/backups` / `7` / `3` / `150` |
-| `TRUSTED_PROXIES` | Railway's internal proxy range, verified after the first deploy (below); never `*` |
+| `TRUSTED_PROXIES` / `TRUSTED_PROXY_CLIENT_IP_HEADER` | `100.0.0.0/8` / `X-Real-IP` (reasons below; never `*`) |
 | `LOGIN_ATTEMPTS_PER_MINUTE` / `LOGIN_IP_ATTEMPTS_PER_MINUTE` / `REGISTRATIONS_PER_HOUR` | `5` / `60` / `30` |
 
 Production starts with an empty database and is never seeded. `DatabaseSeeder` refuses to run when `APP_ENV=production`.
 
 ### Trusted proxy
 
-Railway's edge terminates HTTPS and forwards plain HTTP to the container, overwriting any `X-Forwarded-*` headers a visitor sends. Laravel must trust the edge to see HTTPS (Secure cookies, `https://` asset links) and the real client IP (per-IP rate limits). Only `TRUSTED_PROXIES` is trusted, and only for `X-Forwarded-For` and `X-Forwarded-Proto`. Verify after deploying: pages load their assets over `https://`, the session cookie is Secure, and the rate limiter counts per visitor, not for everyone together.
+Railway's edge terminates HTTPS and forwards plain HTTP to the container. Laravel must trust the edge to see HTTPS (Secure cookies, `https://` asset links) and the visitor's IP (per-visitor rate limits).
+
+Facts and decisions:
+
+- Railway documents `X-Forwarded-Proto` (always `https`) and `X-Real-IP` (the client's IP) on forwarded requests. It does not document `X-Forwarded-For` ([Specs & limits](https://docs.railway.com/networking/public-networking/specs-and-limits)). So OPPORA takes the client IP from `X-Real-IP` (`TRUSTED_PROXY_CLIENT_IP_HEADER=X-Real-IP`, handled by `UseProxyClientIpHeader`), and only when the request comes straight from a trusted proxy.
+- Railway publishes no stable address range for its proxies. Its staff state that the edge overwrites the forwarding headers a visitor sends, and that with one service and no TCP proxy the edge is the only way in. Railway's Caddy guide trusted `100.0.0.0/8` for its proxy. Its current version trusts every address, which OPPORA refuses. We use `TRUSTED_PROXIES=100.0.0.0/8`.
+- This is safe only while the production environment has a single service and no TCP proxy. Adding another service or a TCP proxy to the environment would let something other than the edge send forwarding headers, so revisit this setting first.
+- Host, port and prefix headers are never trusted.
+- If Railway ever moves its proxies outside `100.0.0.0/8`, pages fail visibly: assets load as `http://` and browsers block them. Rate limits would then count everyone as one visitor. The live checks below catch this after every deploy.
+
+Live checks after each deploy: pages load their assets over `https://`, the session cookie is Secure, and the per-IP login limit counts two different visitors separately.
 
 ### Disk budget (0.5 GB volume)
 
