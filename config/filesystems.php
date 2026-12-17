@@ -32,7 +32,8 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            // On Railway this points into the persistent volume (PRIVATE_STORAGE_ROOT=/data/private).
+            'root' => env('PRIVATE_STORAGE_ROOT', storage_path('app/private')),
             // CVs are only ever streamed by CvController after an authorization check.
             'serve' => false,
             'throw' => false,

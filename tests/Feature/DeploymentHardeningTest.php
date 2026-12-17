@@ -200,6 +200,25 @@ class DeploymentHardeningTest extends TestCase
         $this->assertDatabaseEmpty('sessions');
     }
 
+    public function test_health_checks_the_configured_private_storage_folder(): void
+    {
+        // A misconfigured volume path: a plain file sits where the CV folder should be.
+        $blocked = storage_path('framework/testing/blocked-private-'.uniqid());
+        file_put_contents($blocked, 'not a folder');
+        config(['filesystems.disks.local.root' => $blocked]);
+        Storage::forgetDisk('local');
+
+        try {
+            $this->get('/health')
+                ->assertStatus(503)
+                ->assertJsonPath('checks.storage', false)
+                ->assertJsonPath('checks.database', true);
+        } finally {
+            unlink($blocked);
+            Storage::forgetDisk('local');
+        }
+    }
+
     public function test_health_reports_503_when_the_database_is_unreachable(): void
     {
         config([
