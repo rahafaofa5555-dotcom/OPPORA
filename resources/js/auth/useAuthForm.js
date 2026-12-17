@@ -27,6 +27,8 @@ export default function useAuthForm(submit) {
                 setMessage('Check the highlighted fields and try again.');
             } else if (status === 401) {
                 setMessage(data.message ?? 'Unable to sign in.');
+            } else if (status === 429) {
+                setMessage(data?.message ?? 'Too many attempts. Please wait a minute and try again.');
             } else if (status === 419) {
                 setMessage('Your security token expired. Reload the page and try again.');
             } else {

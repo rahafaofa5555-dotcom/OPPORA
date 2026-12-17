@@ -6,15 +6,22 @@ use App\Http\Controllers\CompanyApplicationController;
 use App\Http\Controllers\CompanyOpportunityController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CvController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\StudentProfileController;
+use App\Http\Middleware\ExpireIdleSession;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::view('/login', 'app')->name('login');
 
 Route::middleware('guest:web')->group(function () {
-    Route::post('/register', [AuthenticationController::class, 'register'])->name('register.store');
-    Route::post('/login', [AuthenticationController::class, 'login'])->name('login.store');
+    Route::post('/register', [AuthenticationController::class, 'register'])->middleware('throttle:register')->name('register.store');
+    Route::post('/login', [AuthenticationController::class, 'login'])->middleware('throttle:login')->name('login.store');
 });
 
 Route::middleware('auth:web')->group(function () {
@@ -60,6 +67,19 @@ Route::middleware(['auth:web', 'role:company'])->prefix('api/company')->group(fu
     Route::patch('/applications/{application}/status', [CompanyApplicationController::class, 'updateStatus'])->name('company.applications.status');
     Route::get('/applications/{application}/cv', [CvController::class, 'showForApplication'])->name('company.applications.cv');
 });
+
+// Uptime monitoring (NFR-04): checks the database and private storage.
+// No session or cookies, so frequent checks leave nothing behind.
+Route::get('/health', HealthController::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        ValidateCsrfToken::class,
+        ExpireIdleSession::class,
+    ])
+    ->name('health');
 
 // The React app handles every page. API routes (routes/api.php) are not affected.
 Route::view('/{any?}', 'app')->where('any', '^(?!api).*$');

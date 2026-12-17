@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // CVs are only ever streamed by CvController after an authorization check.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
