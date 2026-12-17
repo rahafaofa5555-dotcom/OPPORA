@@ -156,6 +156,63 @@ class DeploymentHardeningTest extends TestCase
             ->assertJson(['secure' => false]);
     }
 
+    public function test_a_trusted_proxy_client_ip_header_becomes_the_client_ip(): void
+    {
+        config(['oppora.trusted_proxy_client_ip_header' => 'X-Real-IP']);
+        AppServiceProvider::configureTrustedProxies('100.0.0.0/8');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '100.64.0.3'])
+            ->getJson('/api/_test/request-info', [
+                'X-Forwarded-Proto' => 'https',
+                'X-Forwarded-For' => '203.0.113.9, 100.64.0.7',
+                'X-Real-IP' => '198.51.100.20',
+            ])
+            ->assertJson(['secure' => true, 'ip' => '198.51.100.20']);
+    }
+
+    public function test_the_client_ip_header_is_ignored_from_an_untrusted_peer(): void
+    {
+        config(['oppora.trusted_proxy_client_ip_header' => 'X-Real-IP']);
+        AppServiceProvider::configureTrustedProxies('100.0.0.0/8');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->getJson('/api/_test/request-info', ['X-Forwarded-Proto' => 'https', 'X-Real-IP' => '203.0.113.50'])
+            ->assertJson(['secure' => false, 'ip' => '198.51.100.7']);
+    }
+
+    public function test_the_client_ip_header_is_ignored_unless_configured(): void
+    {
+        AppServiceProvider::configureTrustedProxies('10.0.0.1');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+            ->getJson('/api/_test/request-info', ['X-Forwarded-For' => '203.0.113.5', 'X-Real-IP' => '198.51.100.20'])
+            ->assertJson(['ip' => '203.0.113.5']);
+    }
+
+    public function test_an_invalid_client_ip_header_value_is_ignored(): void
+    {
+        config(['oppora.trusted_proxy_client_ip_header' => 'X-Real-IP']);
+        AppServiceProvider::configureTrustedProxies('10.0.0.1');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+            ->getJson('/api/_test/request-info', ['X-Forwarded-For' => '203.0.113.5', 'X-Real-IP' => 'not-an-ip'])
+            ->assertJson(['ip' => '203.0.113.5']);
+    }
+
+    public function test_login_limits_count_each_visitor_behind_the_proxy_separately(): void
+    {
+        config(['oppora.trusted_proxy_client_ip_header' => 'X-Real-IP', 'oppora.rate_limits.login_ip_per_minute' => 3]);
+        AppServiceProvider::configureTrustedProxies('100.0.0.0/8');
+        $attempt = fn (string $visitor, string $email) => $this->withServerVariables(['REMOTE_ADDR' => '100.64.0.3'])
+            ->postJson('/login', ['email' => $email, 'password' => 'wrong-password'], ['X-Real-IP' => $visitor]);
+
+        foreach (['a', 'b', 'c'] as $name) {
+            $attempt('198.51.100.1', "{$name}@example.test")->assertUnauthorized();
+        }
+        $attempt('198.51.100.1', 'd@example.test')->assertStatus(429);
+        $attempt('198.51.100.2', 'd@example.test')->assertUnauthorized();
+    }
+
     // ---- Private files, seeding, health ----
 
     public function test_private_files_cannot_be_downloaded_by_path(): void

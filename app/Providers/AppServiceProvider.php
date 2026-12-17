@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** @var list<string> The proxies trusted by the last configureTrustedProxies() call. */
+    private static array $trustedProxies = [];
+
     /**
      * Register any application services.
      */
@@ -38,13 +41,23 @@ class AppServiceProvider extends ServiceProvider
         $addresses = array_values(array_filter(array_map('trim', explode(',', $proxies))));
 
         TrustProxies::flushState();
+        self::$trustedProxies = [];
 
         if ($addresses === [] || in_array('*', $addresses, true) || in_array('**', $addresses, true)) {
             return;
         }
 
+        self::$trustedProxies = $addresses;
         TrustProxies::at($addresses);
         TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function trustedProxies(): array
+    {
+        return self::$trustedProxies;
     }
 
     /**

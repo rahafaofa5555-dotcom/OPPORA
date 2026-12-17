@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\ExpireIdleSession;
+use App\Http\Middleware\UseProxyClientIpHeader;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(UseProxyClientIpHeader::class);
         $middleware->alias(['role' => EnsureRole::class]);
         $middleware->web(append: [ExpireIdleSession::class]);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ExpireIdleSession::class);

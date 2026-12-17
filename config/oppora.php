@@ -9,10 +9,17 @@ return [
     /*
      * Reverse proxies whose X-Forwarded-For and X-Forwarded-Proto headers are
      * trusted: a comma-separated list of IP addresses or CIDR ranges. Empty
-     * means no proxy is trusted (development and tests). On alwaysdata, set
-     * it to the address the HTTP proxy connects from, measured on the server.
+     * means no proxy is trusted (development and tests), and * is refused.
+     * See docs/deployment.md for the value used on Railway and why.
      */
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+     * Optional header that a trusted proxy sets to the visitor's address and
+     * overwrites if the visitor sends it (X-Real-IP on Railway). Empty means
+     * the client IP comes from X-Forwarded-For as usual.
+     */
+    'trusted_proxy_client_ip_header' => env('TRUSTED_PROXY_CLIENT_IP_HEADER', ''),
 
     /*
      * Brute-force protection for the guest authentication forms.
