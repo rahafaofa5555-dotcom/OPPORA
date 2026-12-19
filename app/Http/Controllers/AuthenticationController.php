@@ -19,6 +19,9 @@ use RuntimeException;
 
 class AuthenticationController extends Controller
 {
+    /** New passwords only; existing accounts still sign in with what they have. */
+    public const MIN_PASSWORD_LENGTH = 8;
+
     public function session(Request $request): JsonResponse
     {
         return response()->json([
@@ -36,7 +39,7 @@ class AuthenticationController extends Controller
             'full_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'max:255', 'email', Rule::unique(User::class)],
             'password' => [
-                'bail', 'required', 'string',
+                'bail', 'required', 'string', 'min:'.self::MIN_PASSWORD_LENGTH,
                 function (string $attribute, string $value, Closure $fail): void {
                     if (! $this->canHashPassword($value)) {
                         $fail('The password cannot be processed by the configured password hasher.');
