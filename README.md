@@ -8,7 +8,7 @@ University software engineering project by Sabreen and Rahaf.
 
 | Layer | Technology |
 | --- | --- |
-| Backend | Laravel 12 (PHP 8.2+), Eloquent, session authentication, role middleware |
+| Backend | Laravel 12 (PHP 8.3+), Eloquent, session authentication, role middleware |
 | Frontend | React 19, React Router 7, Vite 6, Tailwind CSS 4, served by the same Laravel app |
 | Database | SQLite (required by the project specification) |
 | Files | Private Laravel disk `storage/app/private/cvs`, streamed only after authorization checks |

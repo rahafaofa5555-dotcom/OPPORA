@@ -16,7 +16,8 @@ OPPORA runs unchanged in production: one Laravel application serving the React b
 
 ## How OPPORA runs on Railway
 
-- `railway.json` selects Railpack, sets the start command `sh scripts/railway-start.sh`, and uses `/health` as the deploy health check.
+- The service settings live in the Railway dashboard: builder Railpack, start command `sh scripts/railway-start.sh`, health check `/health` (300 s), restart on failure. `railway.json` records the same values but is not read: Railway deprecated config files, and services created after 2026-08-28 cannot opt in to them.
+- Railpack takes the PHP version from `composer.json` (`"php": "^8.3"`); there is no variable to override it. PHP 8.3 matches development, and Pint, a development dependency, needs it.
 - `scripts/railway-start.sh` creates `/data/private` and `/data/backups` and the SQLite file on the volume. It runs a backup if the newest one is 20 hours old or more, starts the Laravel scheduler (which checks hourly), then hands over to Railpack's Laravel start-up.
 - One volume mounted at `/data` holds everything that must persist: `database.sqlite` (with sessions and cache), `private/` (CVs) and `backups/`.
 
@@ -59,11 +60,12 @@ The database is a few MB. CVs are at most 5 MB each, and sample CVs are usually 
 
 ## Deploying
 
-1. Railway: New Project → Deploy from GitHub repo → `OPPORA`, branch `feature/deployment` (later `main`).
-2. Add a volume to the service, mounted at `/data`.
-3. Set the variables above, then Settings → Networking → Generate Domain, and set `APP_URL` to it.
-4. Deploy. Railway builds with Railpack, starts with `scripts/railway-start.sh`, and waits for `/health` to return 200.
-5. Every later push to the deployed branch builds and deploys again automatically; the volume keeps the data.
+1. The repository owner installs the Railway GitHub App on their account with access to `OPPORA` only. Railway cannot list a collaborator's repositories otherwise, and without it there are no branch lists or automatic deploys.
+2. Railway: New Project → Empty project → GitHub Repository → `OPPORA`, branch `feature/deployment` (later `main`). Changes are staged until **Deploy** is pressed.
+3. Settings: start command `sh scripts/railway-start.sh`, health check path `/health`, region EU West (Amsterdam), serverless off during the trial.
+4. Attach a volume mounted at `/data`, set the variables above (`APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`), and generate the domain.
+5. `APP_KEY` is generated in the browser and never pasted into chats, documents or Git. Note that the staged-changes panel shows variable values in plain text, so close it before sharing your screen.
+6. Deploy. Railway builds with Railpack, starts with `scripts/railway-start.sh`, and waits for `/health` to return 200. Every later push to the branch deploys again automatically; the volume keeps the data.
 
 ## Staging (isolated from production)
 
