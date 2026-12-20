@@ -15,10 +15,11 @@ const roles = [
 ];
 
 export default function Register() {
-    const [role, setRole] = useState('student');
+    const { search } = useLocation();
+    // "/register?role=company" (the login page's "Hiring?" link) starts on Company.
+    const [role, setRole] = useState(() => (new URLSearchParams(search).get('role') === 'company' ? 'company' : 'student'));
     const { setGuestTheme } = useTheme();
     const navigate = useNavigate();
-    const { search } = useLocation();
     const fromGoogle = new URLSearchParams(search).get('google') === '1';
     // undefined while loading, null when there is no pending Google sign-up.
     const [google, setGoogle] = useState(fromGoogle ? undefined : null);

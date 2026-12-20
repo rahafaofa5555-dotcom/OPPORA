@@ -45,6 +45,9 @@ export default function Login() {
                 <p className="mt-5 text-center text-ink-2">
                     Don&apos;t have an account? <Link className="font-semibold text-primary underline underline-offset-4" to="/register">Create an account</Link>
                 </p>
+                <p className="mt-2 text-center text-ink-2">
+                    Hiring? <Link className="font-semibold text-primary underline underline-offset-4" to="/register?role=company">Create a company account</Link>
+                </p>
             </Card>
         </div>
     );
