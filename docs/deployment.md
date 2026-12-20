@@ -38,6 +38,21 @@ OPPORA runs unchanged in production: one Laravel application serving the React b
 | `TRUSTED_PROXIES` / `TRUSTED_PROXY_CLIENT_IP_HEADER` | `100.0.0.0/8` / `X-Real-IP` (reasons below; never `*`) |
 | `LOGIN_ATTEMPTS_PER_MINUTE` / `LOGIN_IP_ATTEMPTS_PER_MINUTE` / `REGISTRATIONS_PER_HOUR` | `5` / `60` / `30` |
 
+### Login extras: "I'm not a robot" and "Continue with Google"
+
+Both are off until their keys are set, so development and tests need no Google account.
+
+| Variable | Where it comes from |
+| --- | --- |
+| `RECAPTCHA_SITE_KEY` / `RECAPTCHA_SECRET_KEY` | [reCAPTCHA admin](https://www.google.com/recaptcha/admin/create): type **reCAPTCHA v2 → "I'm not a robot" Checkbox**, domains `oppora-production.up.railway.app` (and `localhost` for a development key) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud Console → APIs & Services → OAuth consent screen (External, scopes `openid email profile`), then Credentials → OAuth client ID → Web application, authorized redirect URI `https://oppora-production.up.railway.app/auth/google/callback` |
+| `GOOGLE_REDIRECT_URI` | `/auth/google/callback` (made absolute from `APP_URL`) |
+
+- The secret keys never reach the browser; the page receives only the reCAPTCHA site key.
+- The server checks every reCAPTCHA token with Google and rejects the form if Google cannot be reached. In production it also checks that the token was solved on the `APP_URL` host.
+- Google sign-in accepts only verified Google emails. An existing account with that email signs in. A new visitor picks student or company on the registration page; that account has no usable password and signs in with Google only.
+- Using these sends the visitor's IP and browser data to Google, so the privacy notice should say so.
+
 Production starts with an empty database and is never seeded. `DatabaseSeeder` refuses to run when `APP_ENV=production`.
 
 ### Trusted proxy

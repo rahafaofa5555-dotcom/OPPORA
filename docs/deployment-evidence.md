@@ -2,7 +2,7 @@
 
 Evidence for the Software Development Practices report. Every result below was produced by a command that was run and whose output was read; raw logs are in `storage/logs/` (not committed, they may hold local paths). Nothing here is marked verified on Railway until it has been checked on the live service.
 
-Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11.13.0. Branch `feature/deployment`, based on commit `6ad6018`. All changes below are uncommitted in the working tree until the team approves commits.
+Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11.13.0. Branch `feature/deployment`, based on commit `6ad6018`. Committed locally on 19 December 2026 in `0624563`, `96893f5` and `c3bfc26` (evidence log and health-check timeout); not pushed yet.
 
 ## Baseline
 
@@ -20,7 +20,7 @@ Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11
 - **Solution:** targeted `composer update` of the 20 affected packages only, inside Laravel 12: laravel/framework 12.76.0 → 12.77.0, guzzlehttp/guzzle 7.17.4 → 7.19.1, guzzlehttp/psr7 2.13.7 → 2.13.8, symfony/* 7.4.2x → 7.4.26/7.4.27, monolog 3.13.0 → 3.14.0, carbon 3.15.2 → 3.16.0, league/commonmark 2.10.11 → 2.10.15. No major version changed, no advisory was ignored, no platform check was bypassed.
 - **Files:** `composer.lock`.
 - **Verification:** `composer audit --locked` → "No security vulnerability advisories found" (`stage3-audit-after.json`); `composer validate --strict` → valid; `composer check-platform-reqs --lock` → all success on PHP 8.3.28; full test suite (below).
-- **Status:** Resolved locally. **Commit:** not yet committed.
+- **Status:** Resolved locally. **Commit:** `0624563`.
 
 ### DEP-02 PHP constraint lower than what the lock file needs
 
@@ -29,7 +29,7 @@ Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11
 - **Solution:** `"php": "^8.3"` in `composer.json` (and the lock's platform entry), README stack table updated to "PHP 8.3+".
 - **Files:** `composer.json`, `composer.lock`, `README.md`, `docs/deployment.md`.
 - **Verification:** `composer validate --strict` and `composer check-platform-reqs --lock` pass. The PHP version Railpack actually installs for `^8.3` is not documented (Railpack's default is 8.4) and must be read from the next Railway build log.
-- **Status:** Resolved locally; Railway build log still to confirm. **Commit:** not yet committed.
+- **Status:** Resolved locally; Railway build log still to confirm. **Commit:** `0624563`.
 
 ### DEP-03 npm dependencies
 
@@ -43,7 +43,7 @@ Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11
 - **Solution:** `min:8` on the registration password. Sign-in is unchanged, so any existing account keeps working. The form already shows the server's field error, so the UI did not change.
 - **Files:** `app/Http/Controllers/AuthenticationController.php`, `tests/Feature/SecurityHardeningTest.php`.
 - **Verification:** new tests: 7 characters rejected with 422 and no user created, exactly 8 accepted, an existing short-password account can still sign in.
-- **Status:** Resolved locally. **Commit:** not yet committed.
+- **Status:** Resolved locally. **Commit:** `96893f5`.
 
 ### SEC-02 No browser hardening headers
 
@@ -52,7 +52,13 @@ Environment: Windows 11, PHP 8.3.28 (CLI), Composer 2.11.4, Node 24.16.0, npm 11
 - **Solution:** `AddSecurityHeaders` global middleware: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security: max-age=31536000` on HTTPS requests only. A header a route already set is kept. The CV is opened in its own tab, not in a frame, so it is unaffected. No full script CSP was added: it would need nonces for Vite and is a larger change than this finding justifies.
 - **Files:** `app/Http/Middleware/AddSecurityHeaders.php`, `bootstrap/app.php`, `tests/Feature/SecurityHardeningTest.php`.
 - **Verification:** new tests check the headers on a page, a JSON API response and `/health`, and that HSTS is sent only over HTTPS.
-- **Status:** Resolved locally; to be checked on the live domain. **Commit:** not yet committed.
+- **Status:** Resolved locally; to be checked on the live domain. **Commit:** `96893f5`.
+
+### DEP-04 Railway build of `6ad6018` failed
+
+- **Observed (Railway dashboard, deployment of `6ad6018`):** "Build › Build image" failed after 30 s. The step shown is `npm install`: `npm warn config production Use --omit=dev instead`, then `exit code: 137: context canceled`.
+- **Analysis:** Railpack's source (`core/providers/php/php.go`, `node/node.go`, read 19 December 2026) runs `composer install --optimize-autoloader --no-scripts --no-interaction` (development packages included) and `npm install` as separate build steps that join at the asset build. "context canceled" means BuildKit stopped the npm step, which happens when a sibling step fails; it does not by itself show a memory problem. Railpack turns `"php": "^8.2"` into a PHP 8.2 image, and the locked `laravel/pint` 1.32.3 requires PHP `^8.3.0`, so `composer install` on that commit cannot succeed. The npm warning comes from Railpack setting `NPM_CONFIG_PRODUCTION=false`; it is a deprecation notice, and development packages (Vite, Tailwind) are still installed.
+- **Status:** Resolved. After pushing `0624563`..`c3bfc26` on 19 December 2026 the Railway build of `c3bfc26` succeeded and the deployment is ACTIVE, with the dashboard showing php@8.3.38 and node@26.14.0. The full log of the failed build was never read, so the composer error itself was not seen; the PHP constraint is the most likely fix, since the rest of that push was patch-level dependency updates, application code and docs, none of which touch the build.
 
 ### OPS-01 Health-check timeout recorded inconsistently
 
@@ -95,9 +101,26 @@ Theoretical or not applicable: Symfony HttpCache, PdoSessionHandler on PostgreSQ
 
 ## Railway
 
-Not yet done in this stage. Railway deploys from the GitHub branch, so the fixes reach Railway only after they are committed and pushed, which waits for the team's approval. The previous build and runtime logs must be read from the Railway dashboard; the Railway CLI is not installed on this machine.
+Deployed `c3bfc26` from `feature/deployment` on 19 December 2026 (pushed once with the team's approval). Railway dashboard: deployment ACTIVE, "Deployment successful", php@8.3.38, node@26.14.0, EU West, 1 replica, volume `oppora-volume` attached. Signing in to Railway with GitHub had first failed with `pkce_cookie_missing` (browser cookie issue).
 
-Still to verify on the live service (none of it is claimed yet): PHP version in the build log, asset build, migrations on the volume, `/health` 200, Secure session cookie, security headers, both roles' workflows with fictional accounts, CV persistence after a redeploy, backup set creation, and the per-IP login limit.
+### Live checks run from the development machine (curl, no sign-in, 19 December 2026 22:45 UTC)
+
+| Check | Result |
+| --- | --- |
+| `GET /health` | 200, `{"status":"ok","checks":{"database":true,"storage":true}}`, `Cache-Control: no-store` |
+| HTTP to HTTPS | `http://.../login` → 301 to `https://.../login` |
+| Security headers (SEC-02) | on `/health` and `/login`: `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=31536000` |
+| Session cookie | `oppora_session`: `secure; httponly; samesite=lax`, Max-Age 1800 (30 min); `XSRF-TOKEN`: `secure; samesite=lax` |
+| Trusted proxy | asset links are `https://oppora-production.up.railway.app/build/assets/...`, so the forwarded HTTPS scheme is trusted |
+| Debug off | unknown API route → 404 `{"message": ...}` with no exception class, file or trace; POST `/login` without token → 419 "CSRF token mismatch." |
+| Unauthenticated API | `GET /api/student/profile` → 401 |
+| Private files | `/.env`, `/database/database.sqlite`, `/storage/logs/laravel.log`, `/composer.json` return the React page shell, not the files |
+
+Note: responses carry `X-Powered-By: PHP/8.3.38` (version disclosure, low; `expose_php` is set by the FrankenPHP image).
+
+### Still to verify on the live service
+
+These need signed-in fictional accounts and are done by a team member in the browser: registration and login for both roles, logout and idle expiry, profiles, CV upload and authorized download, opportunity create/edit/search/filter/close, application submit and duplicate prevention, valid and invalid status transitions, student tracking, cross-account and cross-role 403s, cross-tab sign-out, the per-IP login limit with two visitors, CV and database persistence after a redeploy, and a backup set on the volume. None of these is claimed yet.
 
 ## Rollback
 

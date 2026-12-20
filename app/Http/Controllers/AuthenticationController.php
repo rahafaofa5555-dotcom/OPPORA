@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\ExpireIdleSession;
 use App\Models\User;
+use App\Support\Recaptcha;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -48,28 +49,10 @@ class AuthenticationController extends Controller
             ],
             'role' => ['required', Rule::in(['student', 'company'])],
             'company_name' => ['exclude_unless:role,company', 'required', 'string', 'max:255'],
+            ...Recaptcha::rules($request->ip()),
         ]);
 
-        DB::transaction(function () use ($data): void {
-            try {
-                $user = User::create([
-                    'full_name' => $data['full_name'],
-                    'email' => $data['email'],
-                    'password' => Hash::make($data['password']),
-                    'role' => $data['role'],
-                ]);
-            } catch (UniqueConstraintViolationException) {
-                throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
-            }
-
-            $profile = $user->role === 'student'
-                ? $user->student()->create()
-                : $user->company()->create(['name' => $data['company_name']]);
-
-            if (! $profile->exists) {
-                throw new RuntimeException('Unable to create the account profile.');
-            }
-        });
+        self::createAccount($data, Hash::make($data['password']));
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Account created.'], 201)
@@ -81,7 +64,9 @@ class AuthenticationController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'max:255', 'email'],
             'password' => ['required', 'string'],
+            ...Recaptcha::rules($request->ip()),
         ]);
+        unset($credentials[Recaptcha::FIELD]);
 
         $guard = Auth::guard('web');
         if (! $this->canHashPassword($credentials['password']) || ! $guard->attempt($credentials)) {
@@ -90,11 +75,8 @@ class AuthenticationController extends Controller
                 : back()->withErrors(['email' => __('auth.failed')])->withInput($request->only('email'));
         }
 
-        $request->session()->regenerate();
-        $request->session()->put(ExpireIdleSession::LAST_ACTIVITY, now()->getTimestamp());
-
         $user = $guard->user();
-        $destination = route($user->role.'.dashboard', absolute: false);
+        $destination = self::startSession($request, $user);
 
         return $request->expectsJson()
             ? response()->json([
@@ -113,6 +95,46 @@ class AuthenticationController extends Controller
         return $request->expectsJson()
             ? response()->noContent()
             : redirect()->route('login', status: 303);
+    }
+
+    /**
+     * Create the user and their role profile in one transaction.
+     *
+     * @param  array{full_name: string, email: string, role: string, company_name?: string}  $data
+     */
+    public static function createAccount(array $data, string $passwordHash): User
+    {
+        return DB::transaction(function () use ($data, $passwordHash): User {
+            try {
+                $user = User::create([
+                    'full_name' => $data['full_name'],
+                    'email' => $data['email'],
+                    'password' => $passwordHash,
+                    'role' => $data['role'],
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+            }
+
+            $profile = $user->role === 'student'
+                ? $user->student()->create()
+                : $user->company()->create(['name' => $data['company_name']]);
+
+            if (! $profile->exists) {
+                throw new RuntimeException('Unable to create the account profile.');
+            }
+
+            return $user;
+        });
+    }
+
+    /** A fresh session ID and idle timer after any sign-in; returns the user's dashboard path. */
+    public static function startSession(Request $request, User $user): string
+    {
+        $request->session()->regenerate();
+        $request->session()->put(ExpireIdleSession::LAST_ACTIVITY, now()->getTimestamp());
+
+        return route($user->role.'.dashboard', absolute: false);
     }
 
     private function canHashPassword(#[\SensitiveParameter] string $password): bool

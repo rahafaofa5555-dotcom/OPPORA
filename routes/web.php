@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyApplicationController;
 use App\Http\Controllers\CompanyOpportunityController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CvController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\StudentProfileController;
@@ -22,6 +23,12 @@ Route::view('/login', 'app')->name('login');
 Route::middleware('guest:web')->group(function () {
     Route::post('/register', [AuthenticationController::class, 'register'])->middleware('throttle:register')->name('register.store');
     Route::post('/login', [AuthenticationController::class, 'login'])->middleware('throttle:login')->name('login.store');
+
+    // Continue with Google (off unless GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set).
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
+    Route::get('/auth/google/pending', [GoogleAuthController::class, 'pending'])->name('google.pending');
+    Route::post('/register/google', [GoogleAuthController::class, 'register'])->middleware('throttle:register')->name('google.register');
 });
 
 Route::middleware('auth:web')->group(function () {

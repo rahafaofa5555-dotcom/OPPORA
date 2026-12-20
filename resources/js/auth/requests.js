@@ -12,6 +12,16 @@ export async function readSession() {
     }
 }
 
+// The name and email Google confirmed for a sign-up in progress, or null.
+export async function readGooglePending() {
+    try {
+        const { data } = await client.get('/auth/google/pending');
+        return data.data;
+    } catch {
+        return null;
+    }
+}
+
 export async function postAuth(path, data, expectedStatus) {
     let response;
     try {
