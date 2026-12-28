@@ -101,6 +101,7 @@ class DeploymentHardeningTest extends TestCase
 
         foreach (['first', 'second'] as $name) {
             $this->postJson('/register', $this->registration("{$name}@example.test"))->assertCreated();
+            auth('web')->logout(); // registration signs in; the next attempt is a guest again
         }
 
         $this->postJson('/register', $this->registration('third@example.test'))

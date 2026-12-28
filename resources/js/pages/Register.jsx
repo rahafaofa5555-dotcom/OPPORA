@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { postAuth, readGooglePending } from '../auth/requests';
+import { readGooglePending } from '../auth/requests';
 import useAuthForm from '../auth/useAuthForm';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import FormField from '../components/ui/FormField';
+import { LIMITS } from '../limits';
 import GoogleButton from '../components/GoogleButton';
 import Recaptcha from '../components/Recaptcha';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 const roles = [
@@ -20,18 +22,14 @@ export default function Register() {
     const [role, setRole] = useState(() => (new URLSearchParams(search).get('role') === 'company' ? 'company' : 'student'));
     const { setGuestTheme } = useTheme();
     const navigate = useNavigate();
+    const { register } = useAuth();
     const fromGoogle = new URLSearchParams(search).get('google') === '1';
     // undefined while loading, null when there is no pending Google sign-up.
     const [google, setGoogle] = useState(fromGoogle ? undefined : null);
     const { handleSubmit, pending, errors, message, attempt } = useAuthForm(async (fields) => {
-        if (google) {
-            // Signed in straight away; a full load picks up the new session everywhere.
-            const { redirect_to } = await postAuth('/register/google', fields, 201);
-            window.location.assign(redirect_to);
-            return;
-        }
-        await postAuth('/register', fields, 201);
-        navigate('/login', { replace: true, state: { registered: true } });
+        // Laravel signs the new account in, so go straight to its dashboard.
+        const destination = await register(fields, google ? '/register/google' : '/register');
+        navigate(destination, { replace: true });
     });
 
     useEffect(() => {
@@ -82,13 +80,13 @@ export default function Register() {
                             {errors.role && <p id="role-error" className="mt-1.5 text-[13px] text-red-700">{errors.role[0]}</p>}
                         </fieldset>
 
-                        <FormField key={google?.email ?? 'manual'} label="Full name" name="full_name" autoComplete="name" maxLength={255} required defaultValue={google?.full_name ?? ''} error={errors.full_name?.[0]} />
+                        <FormField key={google?.email ?? 'manual'} label="Full name" name="full_name" autoComplete="name" maxLength={LIMITS.full_name} required defaultValue={google?.full_name ?? ''} error={errors.full_name?.[0]} />
                         {role === 'company' && (
-                            <FormField label="Company name" name="company_name" autoComplete="organization" maxLength={255} required error={errors.company_name?.[0]} />
+                            <FormField label="Company name" name="company_name" autoComplete="organization" maxLength={LIMITS.company_name} required error={errors.company_name?.[0]} />
                         )}
                         {!google && (
                             <>
-                                <FormField id="register-email" label="Email" name="email" type="email" autoComplete="email" maxLength={255} required error={errors.email?.[0]} />
+                                <FormField id="register-email" label="Email" name="email" type="email" autoComplete="email" maxLength={LIMITS.email} required error={errors.email?.[0]} />
                                 <FormField id="register-password" label="Password" name="password" type="password" autoComplete="new-password" required error={errors.password?.[0]} />
                                 <Recaptcha key={attempt} error={errors['g-recaptcha-response']?.[0]} />
                             </>

@@ -7,6 +7,7 @@ import Alert from '../../components/ui/Alert';
 import { useAuth } from '../../context/AuthContext';
 import useProfile from './useProfile';
 import CvCard from './CvCard';
+import { LIMITS, MAX_TAGS, limitFor } from '../../limits';
 
 const MAJORS = [
     'Software Engineering',
@@ -55,7 +56,7 @@ export default function StudentProfile() {
                                     name="full_name"
                                     value={form.full_name}
                                     onChange={(e) => update('full_name', e.target.value)}
-                                    maxLength={255}
+                                    maxLength={limitFor('full_name', saved.full_name)}
                                     required
                                     error={err('full_name')}
                                 />
@@ -66,7 +67,7 @@ export default function StudentProfile() {
                                     value={form.university}
                                     onChange={(e) => update('university', e.target.value)}
                                     placeholder="e.g. University of Tripoli"
-                                    maxLength={255}
+                                    maxLength={limitFor('university', saved.university)}
                                     error={err('university')}
                                 />
                                 <FormField
@@ -76,7 +77,7 @@ export default function StudentProfile() {
                                     onChange={(e) => update('major', e.target.value)}
                                     placeholder="e.g. Software Engineering"
                                     list="majors"
-                                    maxLength={255}
+                                    maxLength={limitFor('major', saved.major)}
                                     error={err('major')}
                                 />
                                 <datalist id="majors">
@@ -93,6 +94,8 @@ export default function StudentProfile() {
                                         onChange={(v) => update('skills', v)}
                                         placeholder="+ Add skill"
                                         error={err('skills')}
+                                        max={MAX_TAGS}
+                                        maxLength={LIMITS.tag}
                                     />
                                 </div>
                                 <div className="sm:col-span-2">
@@ -104,6 +107,8 @@ export default function StudentProfile() {
                                         onChange={(v) => update('interests', v)}
                                         placeholder="+ Add interest"
                                         error={err('interests')}
+                                        max={MAX_TAGS}
+                                        maxLength={LIMITS.tag}
                                     />
                                 </div>
 

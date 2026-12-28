@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\TextLimits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,9 +90,9 @@ class GoogleAuthController extends Controller
         abort_unless(is_array($pending) && filled($pending['email'] ?? null), 404, 'Start again with Continue with Google.');
 
         $data = $request->validate([
-            'full_name' => ['required', 'string', 'max:255'],
+            'full_name' => ['required', 'string', TextLimits::max('full_name')],
             'role' => ['required', Rule::in(['student', 'company'])],
-            'company_name' => ['exclude_unless:role,company', 'required', 'string', 'max:255'],
+            'company_name' => ['exclude_unless:role,company', 'required', 'string', TextLimits::max('company_name')],
             'email' => ['missing'],
             'password' => ['missing'],
         ]);

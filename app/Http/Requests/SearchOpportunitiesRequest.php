@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TextLimits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,10 +33,10 @@ class SearchOpportunitiesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'q' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', TextLimits::max('search')],
             'type' => ['nullable', 'array'],
             'type.*' => [Rule::in(SaveOpportunityRequest::TYPES)],
-            'field' => ['nullable', 'string', 'max:100'],
+            'field' => ['nullable', 'string', TextLimits::max('opportunity_field')],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

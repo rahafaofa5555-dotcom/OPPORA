@@ -60,13 +60,18 @@ export function AuthProvider({ children }) {
         return () => window.clearTimeout(timeout);
     }, [refreshSession, session]);
 
-    async function login(credentials) {
-        const { user, redirect_to } = await postAuth('/login', credentials, 200);
+    // Login and both registration forms end the same way: Laravel has signed the
+    // user in, so adopt that session here and tell the other tabs.
+    async function signIn(path, fields, expectedStatus) {
+        const { user, redirect_to } = await postAuth(path, fields, expectedStatus);
         setSession({ user: displayUser(user) });
         sessionChannel.current?.postMessage('changed');
         void refreshSession();
         return redirect_to;
     }
+
+    const login = (credentials) => signIn('/login', credentials, 200);
+    const register = (fields, path = '/register') => signIn(path, fields, 201);
 
     async function logout() {
         try {
@@ -95,7 +100,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user: session?.user ?? null, checking: session?.checking, login, logout, refreshSession }}>
+        <AuthContext.Provider value={{ user: session?.user ?? null, checking: session?.checking, login, register, logout, refreshSession }}>
             {children}
         </AuthContext.Provider>
     );

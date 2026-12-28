@@ -31,7 +31,10 @@ class AuthenticationTest extends TestCase
         $data = $this->studentDetails();
         $this->postJson('/register', $data)
             ->assertCreated()
-            ->assertExactJson(['message' => 'Account created.']);
+            ->assertJsonPath('message', 'Account created.')
+            ->assertJsonPath('user.role', 'student')
+            ->assertJsonPath('redirect_to', '/student/dashboard')
+            ->assertJsonMissingPath('user.password');
 
         $user = User::firstOrFail();
         $this->assertSame($data['full_name'], $user->full_name);
@@ -41,7 +44,8 @@ class AuthenticationTest extends TestCase
         $this->assertNotSame($data['password'], $user->password);
         $this->assertDatabaseHas('students', ['user_id' => $user->id, 'university' => null, 'major' => null]);
         $this->assertDatabaseEmpty('companies');
-        $this->assertGuest('web');
+        // Registration signs the new user in (automatic login after registration).
+        $this->assertAuthenticatedAs($user, 'web');
     }
 
     public function test_company_registration_saves_the_company_name_and_leaves_the_other_fields_empty(): void
@@ -68,6 +72,7 @@ class AuthenticationTest extends TestCase
     {
         $data = $this->studentDetails();
         $this->postJson('/register', $data)->assertCreated();
+        $this->signOut(); // the second attempt comes from a guest, as it would in the browser
         $this->postJson('/register', array_replace($data, [
             'role' => 'company',
             'company_name' => 'Example Studio',
@@ -202,8 +207,9 @@ class AuthenticationTest extends TestCase
     public function test_browser_forms_redirect_to_the_existing_login_and_dashboard_paths(): void
     {
         $data = $this->studentDetails();
-        $registration = $this->post('/register', $data)->assertStatus(303)->assertRedirect(route('login'));
+        $registration = $this->post('/register', $data)->assertStatus(303)->assertRedirect('/student/dashboard');
         $this->continueWith($registration);
+        $this->continueWith($this->post('/logout')->assertStatus(303)->assertRedirect(route('login')));
 
         $credentials = ['email' => $data['email'], 'password' => $data['password']];
         $failedLogin = $this->from('/login')->post('/login', array_replace($credentials, ['password' => 'incorrect']));
@@ -345,5 +351,11 @@ class AuthenticationTest extends TestCase
         $this->app['session']->forgetDrivers();
         $this->app->forgetInstance('session.store');
         $this->app->forgetInstance('redirect');
+    }
+
+    private function signOut(): void
+    {
+        auth('web')->logout();
+        $this->flushSession();
     }
 }

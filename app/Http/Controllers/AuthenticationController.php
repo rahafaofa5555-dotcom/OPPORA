@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\ExpireIdleSession;
 use App\Models\User;
 use App\Support\Recaptcha;
+use App\Support\TextLimits;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -37,8 +38,8 @@ class AuthenticationController extends Controller
     public function register(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
-            'full_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'max:255', 'email', Rule::unique(User::class)],
+            'full_name' => ['required', 'string', TextLimits::max('full_name')],
+            'email' => ['required', 'string', TextLimits::max('email'), 'email', Rule::unique(User::class)],
             'password' => [
                 'bail', 'required', 'string', 'min:'.self::MIN_PASSWORD_LENGTH,
                 function (string $attribute, string $value, Closure $fail): void {
@@ -48,21 +49,28 @@ class AuthenticationController extends Controller
                 },
             ],
             'role' => ['required', Rule::in(['student', 'company'])],
-            'company_name' => ['exclude_unless:role,company', 'required', 'string', 'max:255'],
+            'company_name' => ['exclude_unless:role,company', 'required', 'string', TextLimits::max('company_name')],
             ...Recaptcha::rules($request->ip()),
         ]);
 
-        self::createAccount($data, Hash::make($data['password']));
+        // Only a committed account is signed in: createAccount throws on any failure.
+        $user = self::createAccount($data, Hash::make($data['password']));
+        Auth::guard('web')->login($user);
+        $destination = self::startSession($request, $user);
 
         return $request->expectsJson()
-            ? response()->json(['message' => 'Account created.'], 201)
-            : redirect()->route('login', status: 303);
+            ? response()->json([
+                'message' => 'Account created.',
+                'user' => $user->only(['id', 'full_name', 'role']),
+                'redirect_to' => $destination,
+            ], 201)
+            : redirect()->to($destination, 303);
     }
 
     public function login(Request $request): JsonResponse|RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'max:255', 'email'],
+            'email' => ['required', 'string', TextLimits::max('email'), 'email'],
             'password' => ['required', 'string'],
             ...Recaptcha::rules($request->ip()),
         ]);
