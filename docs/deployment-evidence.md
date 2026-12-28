@@ -122,6 +122,46 @@ Note: responses carry `X-Powered-By: PHP/8.3.38` (version disclosure, low; `expo
 
 These need signed-in fictional accounts and are done by a team member in the browser: registration and login for both roles, logout and idle expiry, profiles, CV upload and authorized download, opportunity create/edit/search/filter/close, application submit and duplicate prevention, valid and invalid status transitions, student tracking, cross-account and cross-role 403s, cross-tab sign-out, the per-IP login limit with two visitors, CV and database persistence after a redeploy, and a backup set on the volume. None of these is claimed yet.
 
+## Stage 6: sign-in after registration, long text, character limits (28 December 2026)
+
+Baseline before this stage: working tree clean and in step with `origin/feature/deployment` at `67159f0`; `php artisan test` 168 passed, 1,399 assertions (`stage6-baseline-tests.log`); `npm audit` 0 vulnerabilities; `composer audit` 16 advisories (`stage6-audit-before.txt`).
+
+### DEP-05 New Composer advisories
+
+- **Severity:** as published for league/commonmark, nesbot/carbon and phpseclib/phpseclib (16 advisories in 3 packages, published after stage 3).
+- **Solution:** targeted `composer update league/commonmark nesbot/carbon phpseclib/phpseclib --with-dependencies`: commonmark 2.10.15 → 2.11.5, carbon 3.16.0 → 3.17.0, nette/utils 4.1.6 → 4.1.7, phpseclib 4.0.4 → 4.0.5. No major version changed and no advisory was ignored (`stage6-composer-update.log`, `stage6-audit-after.txt`).
+
+### FEAT-01 Sign in automatically after registration
+
+- **Change:** `POST /register` (and the Google sign-up) creates the account and role profile in one transaction, then signs the user in with the existing `web` session guard, regenerates the session ID and returns the role's dashboard. CSRF, validation, the duplicate-email check, reCAPTCHA, role checks, the registration rate limit, cross-tab sync and the 30-minute idle timeout are unchanged.
+- **Tests:** `RegistrationSignInTest` (9 new tests): each role is signed in and sent to its own dashboard and cannot use the other role's API; the session ID changes; invalid input, a duplicate email and a failed profile insert sign nobody in and leave no partial account; a signed-in user cannot register again; a missing CSRF token gets 419; the browser form gets a 303 to the dashboard. Three existing tests asserted the old behaviour (guest after registration); they now assert the requested behaviour, and the duplicate-email and rate-limit tests sign out between registrations.
+- **Browser check (local):** a new company and a new student each landed on their dashboard, signed in.
+
+### UI-01 Long text overflowed cards, tables and the navigation bar
+
+- **Root cause:** no wrapping rule for unbroken strings, flex children without `min-w-0`, a fixed table inside a card that hides overflow, and no direction handling for Arabic.
+- **Solution and check:** see `docs/long-text.md`. Every student and company page was checked locally at 375, 768, 1024 and 1440 px with long, unbroken and Arabic text: no element extends past the viewport, and the full text is reachable on the details pages, in forms and in tooltips.
+- **Not checked yet:** the real Artizen records exist only in production; they are to be viewed live after deployment. Their content is not changed by this stage.
+
+### SEC-03 Character limits differed from what the fields need
+
+- **Change:** field-specific limits shared by server validation and the forms, with counters on long fields (`docs/long-text.md` gives each limit and its reason). Records saved before the limits stay readable and can still be saved unchanged; only the owner's own stored text widens a limit (found in review: otherwise a company could learn the length of another company's text from the validation result).
+- **Tests:** `TextLimitsTest` (10 tests): browser and server limits match; exactly the limit passes and one more fails; Arabic counts characters, not bytes; old long company, opportunity and student records can still be saved but not lengthened; another company's text does not widen a limit; long existing skills stay, new ones must fit; the search text is limited.
+
+### Regression checks after stage 6
+
+| Check | Result | Log |
+| --- | --- | --- |
+| `php artisan test` | 187 passed, 1,542 assertions (168 previous tests, 3 updated as described in FEAT-01, plus 19 new) | `stage6-tests.log` |
+| Pint on changed PHP files | passed (5 files untouched by this stage still fail Pint's import rules: 3 API resources, `bootstrap/providers.php`, `config/auth.php`) | — |
+| `composer validate --strict` | valid | — |
+| `composer audit --locked` | no advisories | `stage6-audit-after.txt` |
+| `npm audit` | 0 vulnerabilities | `stage6-npm-audit.txt` |
+| `npm run build` | built, 141 modules | `stage6-build.log` |
+| `git diff --check` | clean | — |
+
+Not yet deployed or checked on Railway.
+
 ## Rollback
 
 - Dependencies: restore `composer.json` and `composer.lock` from commit `6ad6018` and run `composer install`.
