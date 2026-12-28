@@ -4,5 +4,5 @@ export default function Tag({ variant = 'neutral', children }) {
         variant === 'primary'
             ? 'bg-primary-light text-primary'
             : 'border border-line bg-subtle text-ink-2';
-    return <span className={'inline-flex items-center rounded-md px-3 py-1 text-[13px] font-medium ' + cls}>{children}</span>;
+    return <span className={'user-text inline-flex max-w-full items-center rounded-md px-3 py-1 text-[13px] font-medium ' + cls}>{children}</span>;
 }

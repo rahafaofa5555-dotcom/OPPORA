@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,6 +18,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Demonstration data only: production always starts with an empty database.
+        if (app()->isProduction()) {
+            throw new RuntimeException('DatabaseSeeder creates demonstration data and must not run in production.');
+        }
+
         DB::transaction(function () {
             $now = now()->startOfSecond();
             $studentUser = User::firstOrCreate(

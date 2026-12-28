@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TextLimits;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -28,24 +30,45 @@ class UpdateStudentProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        // Text saved before the current limits stays editable (see TextLimits).
+        $user = $this->user('web');
+        $student = $user?->student;
+
         return [
-            'full_name' => ['required', 'string', 'max:255'],
-            'university' => ['nullable', 'string', 'max:255'],
-            'major' => ['nullable', 'string', 'max:255'],
-            'skills' => ['array', 'max:30'],
-            'skills.*' => ['string', 'max:100'],
-            'interests' => ['array', 'max:30'],
-            'interests.*' => ['string', 'max:100'],
+            'full_name' => ['required', 'string', TextLimits::max('full_name', $user?->full_name)],
+            'university' => ['nullable', 'string', TextLimits::max('university', $student?->university)],
+            'major' => ['nullable', 'string', TextLimits::max('major', $student?->major)],
+            'skills' => ['array', 'max:'.TextLimits::MAX_TAGS],
+            'skills.*' => ['string', $this->tagRule($student?->skills()->pluck('name')->all() ?? [])],
+            'interests' => ['array', 'max:'.TextLimits::MAX_TAGS],
+            'interests.*' => ['string', $this->tagRule($student?->interests()->pluck('name')->all() ?? [])],
         ];
+    }
+
+    /**
+     * Each new skill or interest fits the tag limit; one the student already lists may
+     * be longer, because it was added before the limit was lowered.
+     *
+     * @param  list<string>  $stored
+     */
+    private function tagRule(array $stored): Closure
+    {
+        $kept = array_map('mb_strtolower', $stored);
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($kept): void {
+            if (is_string($value) && mb_strlen($value) > TextLimits::of('tag') && ! in_array(mb_strtolower($value), $kept, true)) {
+                $fail(str_starts_with($attribute, 'skills')
+                    ? 'Each skill can be at most '.TextLimits::of('tag').' characters.'
+                    : 'Each interest can be at most '.TextLimits::of('tag').' characters.');
+            }
+        };
     }
 
     public function messages(): array
     {
         return [
-            'skills.max' => 'You can add up to 30 skills.',
-            'interests.max' => 'You can add up to 30 interests.',
-            'skills.*.max' => 'Each skill can be at most 100 characters.',
-            'interests.*.max' => 'Each interest can be at most 100 characters.',
+            'skills.max' => 'You can add up to '.TextLimits::MAX_TAGS.' skills.',
+            'interests.max' => 'You can add up to '.TextLimits::MAX_TAGS.' interests.',
         ];
     }
 

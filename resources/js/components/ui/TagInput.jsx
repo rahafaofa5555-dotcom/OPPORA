@@ -2,10 +2,10 @@ import { useState } from 'react';
 
 /*
  * A list of tags you can add to and remove from (skills, interests).
- * Type and press Enter or comma to add; click × to remove.
+ * Type and press Enter or comma to add; click × to remove. `maxLength` limits each new tag.
  *   <TagInput label="Skills" value={skills} onChange={setSkills} placeholder="+ Add skill" />
  */
-export default function TagInput({ label, id, value, onChange, placeholder = '+ Add', variant = 'primary', error, max = 30 }) {
+export default function TagInput({ label, id, value, onChange, placeholder = '+ Add', variant = 'primary', error, max = 30, maxLength = 50 }) {
     const [draft, setDraft] = useState('');
     const tagClass = variant === 'primary' ? 'bg-primary-light text-primary' : 'border border-line bg-subtle text-ink-2';
 
@@ -58,7 +58,7 @@ export default function TagInput({ label, id, value, onChange, placeholder = '+ 
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleKeyDown}
                     onBlur={add}
-                    maxLength={100}
+                    maxLength={maxLength}
                     placeholder={value.length >= max ? `Maximum ${max}` : placeholder}
                     disabled={value.length >= max}
                     className="min-w-32 flex-1 border-0 bg-transparent px-1 text-sm outline-none placeholder:text-muted"

@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button';
 import FormField from '../../components/ui/FormField';
 import Alert from '../../components/ui/Alert';
 import useProfile from './useProfile';
+import { limitFor } from '../../limits';
 
 const INDUSTRIES = [
     'Information Technology',
@@ -52,7 +53,7 @@ export default function CompanyProfile() {
                     {notice && <Alert type={notice.type}>{notice.text}</Alert>}
                     <form onSubmit={handleSubmit} noValidate>
                         <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
-                            <FormField label="Company name" maxLength={255} required {...field('name')} />
+                            <FormField label="Company name" maxLength={limitFor('company_name', saved.name)} counter required {...field('name')} />
                             <FormField label="Industry" as="select" {...field('industry')}>
                                 <option value="">Choose an industry</option>
                                 {industries.map((i) => (
@@ -61,13 +62,14 @@ export default function CompanyProfile() {
                                     </option>
                                 ))}
                             </FormField>
-                            <FormField label="Location" placeholder="e.g. Tripoli, Libya" maxLength={255} {...field('location')} />
-                            <FormField label="Website" placeholder="www.example.com" maxLength={255} inputMode="url" {...field('website')} />
+                            <FormField label="Location" placeholder="e.g. Tripoli, Libya" maxLength={limitFor('location', saved.location)} {...field('location')} />
+                            <FormField label="Website" placeholder="www.example.com" maxLength={limitFor('website', saved.website)} inputMode="url" {...field('website')} />
                             <FormField
                                 label="Description"
                                 as="textarea"
                                 rows={4}
-                                maxLength={2000}
+                                maxLength={limitFor('company_description', saved.description)}
+                                counter
                                 placeholder="What does your company do?"
                                 className="sm:col-span-2"
                                 {...field('description')}

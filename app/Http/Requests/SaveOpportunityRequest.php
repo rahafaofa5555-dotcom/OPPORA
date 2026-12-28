@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Opportunity;
+use App\Support\TextLimits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,13 +36,19 @@ class SaveOpportunityRequest extends FormRequest
 
     public function rules(): array
     {
+        // On edit, text saved before the current limits stays editable (see TextLimits).
+        // Only the company's own opportunity counts, so nothing about another company's text shows.
+        $saved = $this->route('opportunity');
+        $ownId = $this->user('web')?->company?->id;
+        $saved = $saved instanceof Opportunity && $ownId !== null && $saved->company_id === $ownId ? $saved : null;
+
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', TextLimits::max('opportunity_title', $saved?->title)],
             'type' => ['required', Rule::in(self::TYPES)],
-            'field' => ['required', 'string', 'max:100'],
-            'description' => ['required', 'string', 'max:5000'],
-            'requirements' => ['required', 'string', 'max:3000'],
-            'responsibilities' => ['required', 'string', 'max:3000'],
+            'field' => ['required', 'string', TextLimits::max('opportunity_field', $saved?->field)],
+            'description' => ['required', 'string', TextLimits::max('opportunity_description', $saved?->description)],
+            'requirements' => ['required', 'string', TextLimits::max('opportunity_requirements', $saved?->requirements)],
+            'responsibilities' => ['required', 'string', TextLimits::max('opportunity_responsibilities', $saved?->responsibilities)],
             'deadline' => ['required', 'date_format:Y-m-d', 'after:today'],
         ];
     }

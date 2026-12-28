@@ -7,6 +7,7 @@ import FormField from '../../components/ui/FormField';
 import Alert from '../../components/ui/Alert';
 import { api, readError } from '../../api/client';
 import { TYPES, FIELDS } from './options';
+import { limitFor } from '../../limits';
 
 const EMPTY = { title: '', type: 'internship', field: '', description: '', requirements: '', responsibilities: '', deadline: '' };
 
@@ -24,6 +25,7 @@ export default function OpportunityForm() {
     const navigate = useNavigate();
 
     const [form, setForm] = useState(editing ? null : EMPTY);
+    const [stored, setStored] = useState(EMPTY); // the saved text, which may predate the current limits
     const [loadError, setLoadError] = useState('');
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState(null);
@@ -32,12 +34,15 @@ export default function OpportunityForm() {
     useEffect(() => {
         if (!editing) {
             setForm(EMPTY);
+            setStored(EMPTY);
             return;
         }
         api('get', `/api/company/opportunities/${id}`)
             .then(({ data }) => {
                 if (data.status === 'closed') return setLoadError('This opportunity is closed and can no longer be edited.');
-                setForm(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, data[k] ?? ''])));
+                const values = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, data[k] ?? '']));
+                setForm(values);
+                setStored(values);
             })
             .catch((e) => setLoadError(e.response?.status === 404 ? 'This opportunity does not exist.' : readError(e).message));
     }, [id, editing]);
@@ -53,6 +58,7 @@ export default function OpportunityForm() {
         onChange: (e) => update(name, e.target.value),
         error: errors[name]?.[0],
     });
+    const limit = (name) => limitFor('opportunity_' + name, stored[name]);
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -92,7 +98,7 @@ export default function OpportunityForm() {
                     {notice && <Alert type={notice.type}>{notice.text}</Alert>}
                     <form onSubmit={handleSubmit} noValidate>
                         <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
-                            <FormField label="Title" placeholder="e.g. Software Engineering Intern" maxLength={255} required className="sm:col-span-2" {...field('title')} />
+                            <FormField label="Title" placeholder="e.g. Software Engineering Intern" maxLength={limit('title')} counter required className="sm:col-span-2" {...field('title')} />
 
                             <fieldset>
                                 <legend className="mb-1.5 block text-[13px] font-semibold text-ink">Type</legend>
@@ -126,7 +132,8 @@ export default function OpportunityForm() {
                                 label="Description"
                                 as="textarea"
                                 rows={4}
-                                maxLength={5000}
+                                maxLength={limit('description')}
+                                counter
                                 placeholder="What will the student work on?"
                                 required
                                 className="sm:col-span-2"
@@ -136,7 +143,8 @@ export default function OpportunityForm() {
                                 label="Requirements (one per line)"
                                 as="textarea"
                                 rows={4}
-                                maxLength={3000}
+                                maxLength={limit('requirements')}
+                                counter
                                 placeholder={'Third- or fourth-year student\nJava or Python; basic SQL'}
                                 required
                                 {...field('requirements')}
@@ -145,7 +153,8 @@ export default function OpportunityForm() {
                                 label="Responsibilities (one per line)"
                                 as="textarea"
                                 rows={4}
-                                maxLength={3000}
+                                maxLength={limit('responsibilities')}
+                                counter
                                 placeholder={'Implement and test REST endpoints\nWrite documentation'}
                                 required
                                 {...field('responsibilities')}

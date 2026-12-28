@@ -49,8 +49,27 @@
     --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
-body {
-    @apply bg-page text-sm text-ink antialiased;
+/* Base rules sit in the base layer, so a utility class on an element still wins. */
+@layer base {
+    body {
+        @apply bg-page text-sm text-ink antialiased;
+        /* Long text: a long name, link or unbroken word wraps inside its box
+           instead of widening the page (see docs/long-text.md). */
+        overflow-wrap: anywhere;
+    }
+
+    /* Column headings and buttons wrap only between words. */
+    th,
+    button {
+        overflow-wrap: normal;
+    }
+}
+
+/* Text people type: each paragraph takes its own direction, so Arabic reads
+   right to left and aligns right even inside English pages. */
+@utility user-text {
+    unicode-bidi: plaintext;
+    text-align: start;
 }
 
 /* Focus ring: 3 px in the theme Light colour */

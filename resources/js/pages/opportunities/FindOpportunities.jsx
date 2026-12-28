@@ -6,6 +6,7 @@ import Alert from '../../components/ui/Alert';
 import Tag from '../../components/ui/Tag';
 import { api, readError } from '../../api/client';
 import { TYPES, FIELDS, typeLabel, formatDate } from './options';
+import { LIMITS } from '../../limits';
 
 /*
  * FR-06 · Search & Filter Opportunities (doc ref S-03).
@@ -95,7 +96,7 @@ export default function FindOpportunities() {
                     type="search"
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
-                    maxLength={100}
+                    maxLength={LIMITS.search}
                     placeholder="Search by title, skill or company"
                     className="h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted focus-ring"
                 />
@@ -201,8 +202,8 @@ export function OpportunityCard({ opportunity: o }) {
     return (
         <li className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6 shadow-card sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-                <h2 className="text-base font-semibold text-ink">{o.title}</h2>
-                <p className="mt-1 text-sm text-ink-2">
+                <h2 className="user-text line-clamp-3 text-base font-semibold text-ink" title={o.title}>{o.title}</h2>
+                <p className="user-text mt-1 line-clamp-2 text-sm text-ink-2">
                     {o.company.name}
                     {o.company.location && ` · ${o.company.location}`}
                 </p>

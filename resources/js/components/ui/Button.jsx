@@ -17,7 +17,7 @@ const SIZES = {
 
 export default function Button({ variant = 'primary', size = 'md', to, className = '', disabled, ...props }) {
     const classes =
-        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition focus-ring ' +
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold transition focus-ring ' +
         (disabled ? 'cursor-not-allowed border border-line bg-subtle text-muted ' : VARIANTS[variant] + ' ') +
         SIZES[size] +
         ' ' +

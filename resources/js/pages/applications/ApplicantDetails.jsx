@@ -58,12 +58,12 @@ export default function ApplicantDetails({ id, saving, setSaving, setUpdates }) 
 
     return (
         <Card title={person.full_name} className="wrap-anywhere">
-            <p className="text-ink-2">{[person.university, person.major].filter(Boolean).join(' · ') || 'Education not provided'}</p>
+            <p className="user-text text-ink-2">{[person.university, person.major].filter(Boolean).join(' · ') || 'Education not provided'}</p>
             <p className="mt-1 text-ink-2">Applied {displayDate(data.submitted_at)}</p>
             <div aria-label="Skills" className="my-3 flex flex-wrap gap-2">
                 {person.skills.length ? person.skills.map((name) => <Tag variant="primary" key={name}>{name}</Tag>) : 'No skills listed'}
             </div>
-            <p className="text-ink-2">Interests: {person.interests.join(', ') || 'None listed'}</p>
+            <p className="user-text text-ink-2">Interests: {person.interests.join(', ') || 'None listed'}</p>
             <CvDownload url={person.cv_url} />
             <form onSubmit={save} className="mt-5 border-t border-line pt-5">
                 <h3 className="mb-2 text-lg font-semibold">{options ? 'Update status' : 'Final status'}</h3>

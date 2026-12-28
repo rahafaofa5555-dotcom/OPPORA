@@ -33,8 +33,8 @@ export default function MyApplications() {
                     <tbody className="block space-y-3 md:table-row-group md:space-y-0">
                         {data.map((item) => (
                             <tr key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl border border-line bg-white p-4 shadow-card md:table-row md:border-x-0 md:shadow-none">
-                                <th scope="row" className="wrap-anywhere md:p-4">{item.opportunity_title}</th>
-                                <td className="wrap-anywhere text-ink-2 md:p-4">{item.company_name}
+                                <th scope="row" className="user-text wrap-anywhere md:p-4">{item.opportunity_title}</th>
+                                <td className="user-text wrap-anywhere text-ink-2 md:p-4">{item.company_name}
                                     <span className="md:hidden"> · {displayDate(item.submitted_at)}</span>
                                 </td>
                                 <td className="hidden whitespace-nowrap p-4 md:table-cell">{displayDate(item.submitted_at)}</td>

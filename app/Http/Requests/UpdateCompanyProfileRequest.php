@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TextLimits;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -36,12 +37,15 @@ class UpdateCompanyProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        // Text saved before the current limits stays editable (see TextLimits).
+        $company = $this->user('web')?->company;
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'industry' => ['nullable', 'string', 'max:255'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'website' => ['nullable', 'string', 'max:255', 'url:http,https'],
-            'description' => ['nullable', 'string', 'max:2000'],
+            'name' => ['required', 'string', TextLimits::max('company_name', $company?->name)],
+            'industry' => ['nullable', 'string', TextLimits::max('industry', $company?->industry)],
+            'location' => ['nullable', 'string', TextLimits::max('location', $company?->location)],
+            'website' => ['nullable', 'string', TextLimits::max('website', $company?->website), 'url:http,https'],
+            'description' => ['nullable', 'string', TextLimits::max('company_description', $company?->description)],
         ];
     }
 

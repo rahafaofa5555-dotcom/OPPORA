@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    // "I'm not a robot" checkbox on login and registration (reCAPTCHA v2).
+    // Off unless both keys are set. See docs/deployment.md.
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+    ],
+
+    // "Continue with Google" (OAuth through Laravel Socialite).
+    // Off unless the client ID and secret are set.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
 ];

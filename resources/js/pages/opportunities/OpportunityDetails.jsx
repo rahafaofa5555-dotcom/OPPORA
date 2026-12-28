@@ -59,9 +59,9 @@ function Details({ id }) {
 
             {opportunity && (
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                    <article className="rounded-xl border border-line bg-white p-6 shadow-card">
-                        <h1 className="text-2xl font-bold text-ink">{opportunity.title}</h1>
-                        <p className="mt-1 text-ink-2">
+                    <article className="min-w-0 rounded-xl border border-line bg-white p-6 shadow-card">
+                        <h1 className="user-text text-2xl font-bold text-ink">{opportunity.title}</h1>
+                        <p className="user-text mt-1 text-ink-2">
                             {opportunity.company.name}
                             {opportunity.company.location && ` · ${opportunity.company.location}`}
                         </p>
@@ -72,7 +72,7 @@ function Details({ id }) {
                         </div>
 
                         <Section title="Description">
-                            <p className="whitespace-pre-line text-ink-2">{opportunity.description}</p>
+                            <p className="user-text whitespace-pre-line text-ink-2">{opportunity.description}</p>
                         </Section>
                         <Section title="Requirements">
                             <Bullets text={opportunity.requirements} />
@@ -82,7 +82,7 @@ function Details({ id }) {
                         </Section>
                         {opportunity.company.description && (
                             <Section title={`About ${opportunity.company.name}`}>
-                                <p className="whitespace-pre-line text-ink-2">{opportunity.company.description}</p>
+                                <p className="user-text whitespace-pre-line text-ink-2">{opportunity.company.description}</p>
                             </Section>
                         )}
                     </article>
@@ -99,7 +99,7 @@ function Details({ id }) {
                                     <div className="mt-4 flex items-center gap-4 rounded-xl border border-line bg-subtle p-4">
                                         <span className="flex h-12 w-10 shrink-0 items-end justify-center rounded border border-line bg-white pb-1 text-[10px] font-bold text-red-700">PDF</span>
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-ink">{profile.cv.file_name}</p>
+                                            <p className="truncate font-semibold text-ink" title={profile.cv.file_name}>{profile.cv.file_name}</p>
                                             <p className="text-[13px] text-ink-2">Attached from your profile</p>
                                         </div>
                                     </div>
@@ -131,7 +131,7 @@ function Details({ id }) {
 function Section({ title, children }) {
     return (
         <section className="mt-6">
-            <h2 className="mb-2 text-lg font-semibold text-ink">{title}</h2>
+            <h2 className="user-text mb-2 text-lg font-semibold text-ink">{title}</h2>
             {children}
         </section>
     );
@@ -141,7 +141,7 @@ function Bullets({ text }) {
     return (
         <ul className="list-disc space-y-1 pl-5 text-ink-2">
             {lines(text).map((l, i) => (
-                <li key={i}>{l}</li>
+                <li key={i} className="user-text">{l}</li>
             ))}
         </ul>
     );
@@ -150,8 +150,8 @@ function Bullets({ text }) {
 function Row({ label, value }) {
     return (
         <div className="flex justify-between gap-4">
-            <dt className="text-ink-2">{label}</dt>
-            <dd className="text-right text-ink">{value}</dd>
+            <dt className="shrink-0 text-ink-2">{label}</dt>
+            <dd className="min-w-0 text-right text-ink">{value}</dd>
         </div>
     );
 }
