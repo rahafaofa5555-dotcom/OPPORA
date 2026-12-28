@@ -80,8 +80,8 @@ function RecentApplications({ applications }) {
                         {applications.slice(0, 3).map((item, index) => (
                             <tr key={item.id} className={(index === 2 ? 'hidden' : 'grid') +
                                 ' grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl border border-line bg-white p-4 shadow-card md:table-row md:border-x-0 md:shadow-none'}>
-                                <th scope="row" className="wrap-anywhere font-semibold md:px-2 md:py-4 lg:px-3">{item.opportunity_title}</th>
-                                <td className="wrap-anywhere text-sm text-ink-2 md:px-2 lg:px-3">
+                                <th scope="row" className="user-text wrap-anywhere font-semibold md:px-2 md:py-4 lg:px-3">{item.opportunity_title}</th>
+                                <td className="user-text wrap-anywhere text-sm text-ink-2 md:px-2 lg:px-3">
                                     {item.company_name}
                                     <span className="md:hidden"> · {displayDate(item.submitted_at)}</span>
                                 </td>

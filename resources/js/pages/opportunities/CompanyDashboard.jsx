@@ -45,7 +45,7 @@ export default function CompanyDashboard() {
     }
 
     const actions = (o) => (
-        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
             <Button size="sm" to={`/company/applications?opportunity=${o.id}`}>
                 Applications
             </Button>
@@ -86,7 +86,7 @@ export default function CompanyDashboard() {
                 title={
                     page ? (
                         <>
-                            <span className="text-primary">{page.company.name}</span> – Opportunities
+                            <span className="text-primary">{page.company.name}</span> <span className="whitespace-nowrap">– Opportunities</span>
                         </>
                     ) : (
                         'Opportunities'
@@ -121,9 +121,10 @@ export default function CompanyDashboard() {
                         </Card>
                     ) : (
                         <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
-                            {/* Table on larger screens */}
-                            <table className="hidden w-full text-left text-sm md:table">
-                                <thead className="bg-subtle text-[12px] font-semibold uppercase tracking-wide text-ink-2">
+                            {/* Table on wide screens; cards below 1024 px, where seven columns no longer fit long titles */}
+                            <div className="hidden overflow-x-auto lg:block">
+                            <table className="w-full text-left text-sm">
+                                <thead className="whitespace-nowrap bg-subtle text-[12px] font-semibold uppercase tracking-wide text-ink-2">
                                     <tr>
                                         <th className="px-4 py-3">Title</th>
                                         <th className="px-4 py-3">Type</th>
@@ -137,9 +138,11 @@ export default function CompanyDashboard() {
                                 <tbody className="divide-y divide-line">
                                     {page.data.map((o) => (
                                         <tr key={o.id}>
-                                            <td className="px-4 py-4 font-semibold text-ink">{o.title}</td>
+                                            <td className="min-w-48 px-4 py-4 font-semibold text-ink">
+                                                <span className="user-text line-clamp-3" title={o.title}>{o.title}</span>
+                                            </td>
                                             <td className="whitespace-nowrap px-4 py-4 text-ink">{typeLabel(o.type)}</td>
-                                            <td className="px-4 py-4 text-ink">{o.field}</td>
+                                            <td className="user-text min-w-32 px-4 py-4 text-ink">{o.field}</td>
                                             <td className="whitespace-nowrap px-4 py-4 text-ink">{deadline(o)}</td>
                                             <td className="px-4 py-4 text-ink">{o.applications_count}</td>
                                             <td className="px-4 py-4">
@@ -150,13 +153,14 @@ export default function CompanyDashboard() {
                                     ))}
                                 </tbody>
                             </table>
+                            </div>
 
-                            {/* Cards on phones */}
-                            <ul className="divide-y divide-line md:hidden">
+                            {/* Cards on phones and tablets */}
+                            <ul className="divide-y divide-line lg:hidden">
                                 {page.data.map((o) => (
                                     <li key={o.id} className="p-4">
                                         <div className="flex items-start justify-between gap-3">
-                                            <p className="font-semibold text-ink">{o.title}</p>
+                                            <p className="user-text line-clamp-3 min-w-0 font-semibold text-ink" title={o.title}>{o.title}</p>
                                             <StatusBadge status={o.status} />
                                         </div>
                                         <p className="mt-1 text-[13px] text-ink-2">

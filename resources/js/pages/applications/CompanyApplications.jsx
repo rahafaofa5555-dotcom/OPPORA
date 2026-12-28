@@ -28,7 +28,7 @@ function OpportunityPicker() {
                 <div className="divide-y divide-line rounded-xl border border-line bg-white shadow-card">
                     {data.map((item) => (
                         <Link key={item.id} to={'?opportunity=' + item.id} className="focus-ring flex items-center justify-between gap-3 p-4 hover:bg-primary-light">
-                            <span className="min-w-0 wrap-anywhere"><strong>{item.title}</strong><br />Applications: {item.applications_count}</span>
+                            <span className="user-text min-w-0 wrap-anywhere"><strong>{item.title}</strong><br />Applications: {item.applications_count}</span>
                             <StatusBadge status={item.status} />
                         </Link>
                     ))}
